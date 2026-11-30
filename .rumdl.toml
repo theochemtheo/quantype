@@ -1,0 +1,30 @@
+[global]
+# notes/ is local history that git can't restore, so it is never rewritten,
+# even where it isn't ignored.
+exclude = ["notes"]
+respect-gitignore = true
+flavor = "gfm"
+
+[per-file-flavor]
+# Zensical renders the site with MkDocs extensions: admonitions, content tabs,
+# and attribute lists.
+"docs/**/*.md" = "mkdocs"
+
+[per-file-ignores]
+# CLAUDE.md only imports AGENTS.md. A GitHub template becomes the body of an
+# issue or pull request, whose title is separate.
+"CLAUDE.md" = ["MD041"]
+".github/**/*.md" = ["MD041"]
+# The site build writes llms.txt next to the page.
+"docs/index.md" = ["MD057"]
+
+[MD013]
+code-blocks = false
+# A heading can't wrap, and an accepted decision's title is part of its record.
+headings = false
+reflow = true
+
+[MD033]
+# The generated catalogue anchors each kind's table row with <span id>, which
+# Markdown can't attach to a table cell.
+allowed-elements = ["span"]

@@ -145,6 +145,9 @@ class VolumeDipoleMoment(Quantity[Mul[VolumeKind,DipoleMomentKind],V,S]):
  @classmethod
  @_v
  def from_value[W,T:UnitSystem](cls,value:W,system:type[T])->_C[W,T]:...
+ @classmethod
+ @_v
+ def from_magnitude[W](cls,value:W,unit:Unit[Mul[VolumeKind,DipoleMomentKind]])->_C[W,NoSystem]:...
  @_v
  def apply(self,function:Callable[[V],V],/)->_C[V,S]:...
 class _VolumeDipoleMomentConstant(Constant[Mul[VolumeKind,DipoleMomentKind]]):

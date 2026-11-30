@@ -2,10 +2,10 @@
 
 ## Setup and commands
 
-From a checkout, [install uv](https://docs.astral.sh/uv/getting-started/installation/)
-and run the following at the repository root. `just` and the type checkers
-come with the development dependencies, so you don't need to install `just`
-globally.
+From a checkout,
+[install uv](https://docs.astral.sh/uv/getting-started/installation/) and run
+the following at the repository root. `just` and the type checkers come with the
+development dependencies, so you don't need to install `just` globally.
 
 ```bash
 git clone https://github.com/theochemtheo/quantype.git
@@ -20,36 +20,46 @@ uv run just lint
 uv build
 ```
 
-For a lighter environment, install only the `test` dependency group and at
-most one backend, as CI's tier jobs do:
+For a lighter environment, install only the `test` dependency group and at most
+one backend, as CI's tier jobs do:
 `uv sync --no-default-groups --group test --extra jax`, then
-`uv run --no-sync pytest tests/runtime README.md docs -rs` (optional-backend tests
-and explicitly backend-dependent examples skip when unavailable). The `dev`
-group includes `test` and `docs`, so a plain `uv sync` includes the site builder.
-The `just test`, `just typecheck`, `just stubcheck`, and `just lint` recipes
-request all extras. `just typecheck` runs the type checkers and the negative
-conformance suite; `just stubcheck` runs mypy's stubtest, which compares every
-stub with the runtime and takes about a minute, so run it when stubs or the
-generator change. CI runs both.
-To install the repository's commit hooks, run `uv run just setup`.
+`uv run --no-sync pytest tests/runtime README.md docs -rs` (optional-backend
+tests and explicitly backend-dependent examples skip when unavailable). The
+`dev` group includes `test`, `checkers` (mypy, Pyright, Pyrefly, and ty), and
+`docs`, so a plain `uv sync` includes the type checkers and the site builder.
+The site builder has no free-threaded wheel, so CI's 3.14t job installs only
+`test` and `checkers`:
+`uv sync --all-extras --no-default-groups --group test --group checkers`. The
+`just test`, `just typecheck`, `just stubcheck`, and `just lint` recipes request
+all extras. `just typecheck` runs the type checkers and the negative conformance
+suite; `just stubcheck` runs mypy's stubtest, which compares every stub with the
+runtime and takes about a minute, so run it when stubs or the generator change.
+CI runs both. To install the repository's commit hooks, run `uv run just setup`.
 The Ruff formatting hook also formats Python fences in Markdown. Ruff linting
 remains scoped to Python files.
 
-`just lint` runs [zizmor](https://github.com/zizmorcore/zizmor) offline against the
-GitHub Actions workflows; the pre-commit hook checks workflow changes too.
+[rumdl](https://github.com/rvben/rumdl) lints every Markdown file with the rules
+in `.rumdl.toml`: GitHub-flavored Markdown, with MkDocs extensions under
+`docs/`, and prose wrapped at 80 columns. `uv run just lint --fix` and the
+pre-commit hook rewrap paragraphs with long lines. Generated pages, such as
+`docs/reference/catalogue.md`, come out of their generator already wrapped.
+
+`just lint` runs [zizmor](https://github.com/zizmorcore/zizmor) offline against
+the GitHub Actions workflows; the pre-commit hook checks workflow changes too.
 
 ## Package layout
 
 The top-level `quantype` import provides quantities and `u`; `quantype.units`
 holds the unit namespaces. `quantype.numpy` has NumPy's names with unit rules,
-`quantype.constants` the physical constants, `quantype.products` the classes
-for unnamed products of two kinds, `quantype.testing` test assertions, `quantype.systems` the unit systems, and
-`quantype.codata` the CODATA edition. Use `quantype.serialization`
-for JSON/NPZ boundaries, `quantype.ujax` or `quantype.utorch` for optional
-autodiff, and `quantype.catalogue` with `quantype.codegen` for application
-catalogues. `quantype.core` and `quantype.kinds` expose base types and
-structural markers for advanced annotations. Implementations live in
-`quantype._internal`; the public modules only re-export them.
+`quantype.constants` the physical constants, `quantype.products` the classes for
+unnamed products of two kinds, `quantype.testing` test assertions,
+`quantype.systems` the unit systems, and `quantype.codata` the CODATA edition.
+Use `quantype.serialization` for JSON/NPZ boundaries, `quantype.ujax` or
+`quantype.utorch` for optional autodiff, and `quantype.catalogue` with
+`quantype.codegen` for application catalogues. `quantype.core` and
+`quantype.kinds` expose base types and structural markers for advanced
+annotations. Implementations live in `quantype._internal`; the public modules
+only re-export them.
 
 ## Coverage
 
@@ -97,7 +107,8 @@ tested with it.
 - the built-in API (`_generated.py`/`.pyi`, `kinds.py`, `units.py`/`.pyi`,
   `numpy.py`/`.pyi`, `ujax.pyi`, `utorch.pyi`), rendered from the built-in
   catalogue by `quantype.codegen` (`scripts/generate.py`);
-- `docs/reference/catalogue.md`, the kinds and units reference (`scripts/generate_docs.py`).
+- `docs/reference/catalogue.md`, the kinds and units reference
+    (`scripts/generate_docs.py`).
 
 `docs/reference/units.md` also contains a numerical-range table generated by
 `quantype._internal._systems.range_table`; `tests/runtime/test_systems.py`
@@ -119,7 +130,8 @@ reference comes from its renderer.
 | `uv run just docs-preview` | Build and serve actual production output at `http://127.0.0.1:8766/quantype/` |
 
 The production preview snapshots the built artifact, so editorial rebuilds do
-not change it. Stop and restart `docs-preview` to review a newer production build.
+not change it. Stop and restart `docs-preview` to review a newer production
+build.
 
 Site commands use the `docs` dependency group. Sybil belongs to `test`, so
 `uv run --no-default-groups --group test pytest README.md docs -rs` checks
@@ -144,10 +156,11 @@ the current page's ancestry starts open.
 
 ### Changelog source
 
-Edit the root `CHANGELOG.md`; `docs/changelog.md` includes it at build time using
-Zensical's native `include-markdown` support. Do not maintain a second copy of
-release notes. The preview watches the root file for updates. Use absolute
-repository URLs for source links so they work both on GitHub and in the site.
+Edit the root `CHANGELOG.md`; `docs/changelog.md` includes it at build time
+using Zensical's native `include-markdown` support. Do not maintain a second
+copy of release notes. The preview watches the root file for updates. Use
+absolute repository URLs for source links so they work both on GitHub and in the
+site.
 
 ### Author examples
 
@@ -205,5 +218,7 @@ changing that variable is a separate remote action, not part of local review.
 
 ## Releasing
 
-See [RELEASING.md](https://github.com/theochemtheo/quantype/blob/main/RELEASING.md). A version tag builds, attests, and publishes
-the package through PyPI trusted publishing, then creates the GitHub release.
+See
+[RELEASING.md](https://github.com/theochemtheo/quantype/blob/main/RELEASING.md).
+A version tag builds, attests, and publishes the package through PyPI trusted
+publishing, then creates the GitHub release.

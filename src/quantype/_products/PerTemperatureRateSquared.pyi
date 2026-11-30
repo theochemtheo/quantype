@@ -127,6 +127,9 @@ class PerTemperatureRateSquared(Quantity[Pow[TemperatureRateKind,Literal[-2]],V,
  @classmethod
  @_v
  def from_value[W,T:UnitSystem](cls,value:W,system:type[T])->_C[W,T]:...
+ @classmethod
+ @_v
+ def from_magnitude[W](cls,value:W,unit:Unit[Pow[TemperatureRateKind,Literal[-2]]])->_C[W,NoSystem]:...
  @_v
  def apply(self,function:Callable[[V],V],/)->_C[V,S]:...
 class _PerTemperatureRateSquaredConstant(Constant[Pow[TemperatureRateKind,Literal[-2]]]):

@@ -137,6 +137,9 @@ class Charge(Quantity[ChargeKind,V,S]):
  @classmethod
  @_v
  def from_value[W,T:UnitSystem](cls,value:W,system:type[T])->Charge[W,T]:...
+ @classmethod
+ @_v
+ def from_magnitude[W](cls,value:W,unit:Unit[ChargeKind])->Charge[W,NoSystem]:...
  @_v
  def apply(self,function:Callable[[V],V],/)->Charge[V,S]:...
  @classmethod

@@ -187,6 +187,9 @@ class EnergyPerAtomParticleDensity(Quantity[Mul[EnergyPerAtomKind,ParticleDensit
  @classmethod
  @_v
  def from_value[W,T:UnitSystem](cls,value:W,system:type[T])->_C[W,T]:...
+ @classmethod
+ @_v
+ def from_magnitude[W](cls,value:W,unit:Unit[Mul[EnergyPerAtomKind,ParticleDensityKind]])->_C[W,NoSystem]:...
  @_v
  def apply(self,function:Callable[[V],V],/)->_C[V,S]:...
 class _EnergyPerAtomParticleDensityConstant(Constant[Mul[EnergyPerAtomKind,ParticleDensityKind]]):

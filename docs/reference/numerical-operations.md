@@ -86,11 +86,11 @@ For temperature-difference tolerances and assertion diagnostics, prefer
 
 The shared method surface includes indexing, iteration, `len(q)`, `.shape`,
 `.ndim`, `.size`, `.dtype`, `.T`, `.reshape(*shape)`, `.transpose(*axes)`,
-`.squeeze(axis=None)`, `.ravel()`, `.flatten()`, `.copy()`, `.cumsum(axis=None)`,
-`.argmin(axis=None)`, `.argmax(axis=None)`, and `.argsort(axis=-1)`. Reductions
-`.sum`, `.mean`, `.min`, `.max` accept `axis=None, *, keepdims=False`;
-`.std` and `.var` also accept keyword `ddof=0`. The physical rules above apply
-to methods too.
+`.squeeze(axis=None)`, `.ravel()`, `.flatten()`, `.copy()`,
+`.cumsum(axis=None)`, `.argmin(axis=None)`, `.argmax(axis=None)`, and
+`.argsort(axis=-1)`. Reductions `.sum`, `.mean`, `.min`, `.max` accept
+`axis=None, *, keepdims=False`; `.std` and `.var` also accept keyword `ddof=0`.
+The physical rules above apply to methods too.
 
 Array methods retain kind, system, and storage type unless the operation changes
 kind as described above. A NumPy array reduced or indexed to one element stays
@@ -105,11 +105,11 @@ JAX raises inside a trace.
 
 ### flatten
 
-Both `q.flatten()` and `q.ravel()` are implemented as `q.reshape(-1)`.
-Unlike `numpy.ndarray.flatten()`, quantity `.flatten()` does **not** guarantee
-a copy: NumPy storage may be shared with the original quantity. Use
-`q.flatten().copy()` when an independent flattened array is required.
-Other view/copy behavior follows the backend. See [array tasks](../how-to/arrays.md).
+Both `q.flatten()` and `q.ravel()` are implemented as `q.reshape(-1)`. Unlike
+`numpy.ndarray.flatten()`, quantity `.flatten()` does **not** guarantee a copy:
+NumPy storage may be shared with the original quantity. Use `q.flatten().copy()`
+when an independent flattened array is required. Other view/copy behavior
+follows the backend. See [array tasks](../how-to/arrays.md).
 
 ### ravel
 
@@ -120,10 +120,11 @@ Other view/copy behavior follows the backend. See [array tasks](../how-to/arrays
 
 !!! info "Native runtime dispatch is not static support"
 
-    NumPy native ufuncs and registered array functions, and Torch registered calls
-    such as `torch.cos` and `torch.linalg.vector_norm`, apply the same unit rules at
-    runtime. NumPy stubs reject quantities, so use `qnp` for typed code. Native
-    `jax.numpy` has no quantity-dispatch hook: use `qnp` for JAX, including traces.
+    NumPy native ufuncs and registered array functions, and Torch registered
+    calls such as `torch.cos` and `torch.linalg.vector_norm`, apply the same
+    unit rules at runtime. NumPy stubs reject quantities, so use `qnp` for typed
+    code. Native `jax.numpy` has no quantity-dispatch hook: use `qnp` for JAX,
+    including traces.
 
 Generated overloads refine named result kinds and carry storage/system
 parameters; they do not track array shapes or arbitrary dtype promotion. A
@@ -132,9 +133,11 @@ scaling a scalar quantity by an array produces array storage.
 
 !!! warning "Unsupported mathematics needs an explicit boundary"
 
-    Wrong physical kinds, incompatible systems, implicit `np.asarray(q)`, and calls
-    without a registered unit rule (such as FFTs) raise rather than drop units.
+    Wrong physical kinds, incompatible systems, implicit `np.asarray(q)`, and
+    calls without a registered unit rule (such as FFTs) raise rather than drop
+    units.
     [Extract magnitudes or apply a unit-invariant function](../how-to/arrays.md#apply-a-unit-invariant-operation)
-    at an explicit boundary; [`q.apply`](quantities.md#conversion-and-numerical-access)
-    is not a blanket unit rule for arbitrary math. See
+    at an explicit boundary;
+    [`q.apply`](quantities.md#conversion-and-numerical-access) is not a blanket
+    unit rule for arbitrary math. See
     [troubleshooting](../troubleshooting.md#unsupported-numerical-calls).

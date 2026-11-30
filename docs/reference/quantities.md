@@ -14,12 +14,13 @@ Each Python fence is independently executable.
 ### Quantity constructors
 
 The constructor form is `Length[V, S](value, unit, *, dtype=..., display=True)`;
-`S` defaults to `NoSystem`. `V` is real floating storage: Python `float`, a NumPy
-floating scalar or array, `jax.Array`, or `torch.Tensor`. Lists and integers can
-be converted by typed constructors. Boolean, complex, and nonnumerical inputs
-are rejected. Scalar targets reject nonscalar input; NumPy array storage also
-supports zero-dimensional arrays. NumPy annotations encode dtype; JAX and Torch
-use `dtype=`. Optional backends require their respective Quantype extras.
+`S` defaults to `NoSystem`. `V` is real floating storage: Python `float`, a
+NumPy floating scalar or array, `jax.Array`, or `torch.Tensor`. Lists and
+integers can be converted by typed constructors. Boolean, complex, and
+nonnumerical inputs are rejected. Scalar targets reject nonscalar input; NumPy
+array storage also supports zero-dimensional arrays. NumPy annotations encode
+dtype; JAX and Torch use `dtype=`. Optional backends require their respective
+Quantype extras.
 
 | Entry point | Accepted input | Result and copying boundary |
 | --- | --- | --- |
@@ -27,11 +28,25 @@ use `dtype=`. Optional backends require their respective Quantype extras.
 | `Length(value, unit)` | Numerical input and a Length unit | Infers storage from floats/arrays; for integer static precision use `Length[float]` |
 | `u.nm(value)` or `value * u.nm` | Real scalar or floating array/backend scalar, not a list or integer array/backend scalar | `Length` without a system; compatible floating storage is retained, Python integers become floats |
 | [`Length.from_value(value, system)`](#from_value) | Accepted raw real/floating storage already in a `UnitSystem`'s units | Preserves raw storage without coercion or copying |
+| [`Length.from_magnitude(value, unit)`](#from_magnitude) | Accepted raw real/floating storage already in a Length unit | `Length` without a system, stored and shown in `unit`; preserves raw storage without coercion or copying |
 | [`Length.parse(data, *, units=())`](#parse) | Scalar string or quantity object | Float or float64 NumPy array; choose a `TypeAdapter` for specific storage |
 
-A NumPy array already of the requested dtype is kept when conversion is not
-needed. Unit rescaling may allocate. Typed storage conversion can allocate;
-Torch conversion preserves device and graph connectivity where supported.
+These guarantees describe when construction stores the **same array object**:
+
+| Route | Keeps the array when |
+| --- | --- |
+| `Length[V](value, unit)` | `value` is a plain NumPy `ndarray` with the requested dtype, and the unit conversion has scale 1 and offset 0 |
+| `Length[V, S](value, unit)` | `value` is a plain NumPy `ndarray` with the requested dtype, and `unit` has no offset and the scale of `S.unit_for(Length)`, as `u.angstrom` has in `Atomistic` |
+| `u.nm(value)`, `value * u.nm` | `value` is a floating array, and `unit` has no offset |
+| `Length.from_value(value, system)` | always, for accepted inputs |
+| `Length.from_magnitude(value, unit)` | always, for accepted inputs |
+
+Normalizing a composed dimensionless unit changes the storage unit, but
+doesn't copy the array if the numbers are unchanged. A different array object
+doesn't necessarily mean a different buffer: typed NumPy construction can
+turn a matching-dtype `np.memmap` into a plain `ndarray` sharing the same
+memory. Torch construction can share a compatible CPU NumPy buffer and
+preserves device and graph connectivity for existing tensors where supported.
 A conflicting explicit NumPy dtype fails. JAX float64 requests fail when x64 is
 unavailable instead of silently becoming float32. Float16/float32 NumPy system
 conversions can emit `StorageRangeWarning` on overflow or subnormal results.
@@ -51,11 +66,11 @@ allowing the default system/storage presentation.
 
 !!! warning "Shared arrays retain shared ownership"
 
-    Construction and same-storage-unit `.magnitude(unit)` may expose the very same
-    array, not a copy. Mutating that array mutates the quantity's numbers. Copy with
-    `q.copy()` or copy the input to separate ownership. `from_value` retains its
-    exact input, including a NumPy array's read-only flag. It checks accepted raw
-    storage and the system, but not the physical units of the data.
+    Construction and same-storage-unit `.magnitude(unit)` may expose the very
+    same array, not a copy. Mutating that array mutates the quantity's numbers.
+    Copy with `q.copy()` or copy the input to separate ownership. `from_value`
+    retains its exact input, including a NumPy array's read-only flag. It checks
+    accepted raw storage and the system, but not the physical units of the data.
 
 ```python
 from typing import assert_type
@@ -79,7 +94,32 @@ Python numbers or supported floating NumPy/JAX/Torch storage, and a bound
 `UnitSystem` (not `NoSystem`). It rejects quantities, lists, boolean/complex
 data, and nonfloating array/backend-scalar storage. It does not validate that
 the numbers have the claimed physical units, coerce them, or copy them. Use a
-typed constructor when input storage or units need conversion.
+typed constructor when input storage or units need conversion, and
+[`from_magnitude`](#from_magnitude) for raw numbers in a unit without a system.
+
+### from_magnitude
+
+`Kind.from_magnitude(value, unit)` wraps numbers already in `unit` without a
+unit system, and keeps them as they are:
+
+```python
+import numpy as np
+import numpy.typing as npt
+
+from quantype import Force, u
+
+raw = np.ones((15, 3))
+forces = Force.from_magnitude(raw, u.hartree_per_bohr)
+assert forces.magnitude() is raw
+assert forces.magnitude(u.hartree_per_bohr) is raw
+assert repr(forces) == repr(Force[npt.NDArray[np.float64]](raw, u.hartree_per_bohr))
+```
+
+It accepts the same storage as `from_value`, and keeps a Python `float` or `int`
+as it is. It doesn't check that the numbers are in `unit`. It rejects a unit of
+another kind or a unit that would be stored in a different unit, such as °C
+(stored in kelvin) or nm/Å (stored as plain numbers). Use a typed constructor
+for those units.
 
 ### parse
 
@@ -130,8 +170,9 @@ preserve the backend; the function receives no physical validation.
     `.to(unit)` and `.to(System)` select a
     [display unit](../explanation/glossary.md#display-unit "The unit used for presentation and default magnitude extraction."),
     leaving raw numbers and the system unchanged. Use `.to_system(T)` to rescale
-    storage for a different system; use `.magnitude(unit)` to extract plain numbers.
-    The [system adoption rules](systems.md#system-selection-and-adoption) specify
+    storage for a different system; use `.magnitude(unit)` to extract plain
+    numbers. The
+    [system adoption rules](systems.md#system-selection-and-adoption) specify
     when arithmetic can do that conversion for an unbound operand.
 
 ### unit and system
@@ -192,7 +233,8 @@ native `jax.numpy` does not dispatch quantities. Unsupported calls raise rather
 than silently discard physical metadata. Array shape inference is not part of
 the static contract.
 
-The [numerical dispatch contract](numerical-operations.md#runtime-dispatch-versus-static-support)
+The
+[numerical dispatch contract](numerical-operations.md#runtime-dispatch-versus-static-support)
 and [operation tables](numerical-operations.md#dispatch-and-physical-results)
 define supported functions, result kinds, and view/copy behavior. See
 [array tasks](../how-to/arrays.md) for indexing, scaling, formatting, `apply`,

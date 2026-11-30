@@ -6,9 +6,10 @@ Start from the kernel's specification of those units.
 
 First check the [built-in systems](../reference/systems.md#built-in-systems),
 including ASE and LAMMPS Metal/Real. Use a custom system only when the existing
-ones do not describe your raw numbers. The [system reference](../reference/systems.md)
-specifies validation, derived units, invariance, and system-generic code;
-[quantities](../reference/quantities.md) owns construction and conversion basics.
+ones do not describe your raw numbers. The
+[system reference](../reference/systems.md) specifies validation, derived units,
+invariance, and system-generic code; [quantities](../reference/quantities.md)
+owns construction and conversion basics.
 
 ## Name the base units and exceptional kinds
 
@@ -50,11 +51,12 @@ assert in_ev_per_angstrom.value.dtype == np.float32
     target is a bound `UnitSystem`. It retains the exact input without copying
     or coercion, but cannot check that the numbers have the claimed physical
     units. Use it only for numbers already in the system's units. For other
-    units, use [typed construction](../reference/quantities.md#construction-and-storage)
-    or [`.to_system`](../reference/quantities.md#to_system) to perform conversions.
+    units, use
+    [typed construction](../reference/quantities.md#construction-and-storage) or
+    [`.to_system`](../reference/quantities.md#to_system) to perform conversions.
 
-Systems are classes, not instances, and nothing is registered globally.
-Prefer a namespaced system name, such as `my_lab:gromacs`, in a shared application.
+Systems are classes, not instances, and nothing is registered globally. Prefer a
+namespaced system name, such as `my_lab:gromacs`, in a shared application.
 
 Arithmetic producing or consuming an overridden kind includes its fixed
 rescaling factor. Do not multiply `.value` arrays and assume the result uses
@@ -121,8 +123,10 @@ np.testing.assert_allclose(
 Saved data records units, not the source system. An archive written in Gromacs
 units can therefore be read into Atomistic, SI, or another system. Renaming the
 Python class has no effect on saved data, but changing `name=` changes its
-system-qualified unit identifiers. For full format and backend-boundary
-contracts, see [serialize quantities](serialize.md) and
+system-qualified unit identifiers. To choose a system from a name in a file or
+on a command line, use [`system_named`](../reference/systems.md#systems-by-name)
+for the built-in systems, and pass a custom system's class. For full format and
+backend-boundary contracts, see [serialize quantities](serialize.md) and
 [validate data](validate-data.md).
 
 New kinds from a [generated catalogue](custom-catalogues.md) get units in every
@@ -154,7 +158,8 @@ assert (metal + converted.to_system(Metal)).value == 2.0
 
 The system parameter is invariant: a subclass cannot substitute for its parent
 when the raw units differ. Static checkers reject mixing them too, apart from
-one [documented mypy inference gap](../reference/systems.md#inheritance-and-invariance).
+one
+[documented mypy inference gap](../reference/systems.md#inheritance-and-invariance).
 
 ## Check range before choosing low-precision storage
 
@@ -185,7 +190,8 @@ This checks representative atomistic magnitudes, not your actual data. Read
 [built-in range table](../reference/units.md#numerical-range) for the warning
 and underflow boundaries. Base units with offsets, wrong-kind bases, repeated
 names within a hierarchy, and invalid overrides are rejected when the class is
-defined; see the [validation contract](../reference/systems.md#unitsystem-definition-contract).
+defined; see the
+[validation contract](../reference/systems.md#unitsystem-definition-contract).
 
 When publishing library functions that use this system, avoid hard-coding it
 unless the function actually consumes its raw numbers. Use

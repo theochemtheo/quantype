@@ -139,6 +139,9 @@ class Mass(Quantity[MassKind,V,S]):
  @classmethod
  @_v
  def from_value[W,T:UnitSystem](cls,value:W,system:type[T])->Mass[W,T]:...
+ @classmethod
+ @_v
+ def from_magnitude[W](cls,value:W,unit:Unit[MassKind])->Mass[W,NoSystem]:...
  @_v
  def apply(self,function:Callable[[V],V],/)->Mass[V,S]:...
  @classmethod

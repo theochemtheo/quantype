@@ -28,9 +28,10 @@ from quantype import (
     utorch,
 )
 from quantype import units as u
-from quantype.products import LengthTime
+from quantype.products import LengthTime, TemperaturePerTemperatureDifference
 from quantype.systems import (
     ASE,
+    BUILTIN_SYSTEMS,
     SI,
     AnySystem,
     Atomistic,
@@ -38,6 +39,7 @@ from quantype.systems import (
     NoSystem,
     Real,
     UnitSystem,
+    system_named,
 )
 
 kJ_per_mol = Energy.define_unit(  # noqa: N816 -- conventional unit spelling
@@ -80,6 +82,24 @@ assert_type(x_default, Length[float])
 assert_type(x_default, Length[float, NoSystem])
 assert_type(Length[float](2, u.nm), Length[float, NoSystem])
 assert_type(Length.from_value(2.0, Atomistic), Length[float, Atomistic])
+assert_type(Force.from_magnitude(2.0, u.hartree_per_bohr), Force[float])
+temperature_ratio = TemperaturePerTemperatureDifference
+assert_type(
+    temperature_ratio.from_magnitude(2.0, temperature_ratio.unit_named("K/delta_K")),
+    TemperaturePerTemperatureDifference[float, NoSystem],
+)
+raw_forces: npt.NDArray[np.float64] = np.ones(3)
+assert_type(
+    Force.from_magnitude(raw_forces, u.hartree_per_bohr),
+    Force[npt.NDArray[np.float64], NoSystem],
+)
+assert_type(
+    LengthTime.from_magnitude(2.0, LengthTime.unit_named("nm·fs")),
+    LengthTime[float, NoSystem],
+)
+assert_type(system_named("ase"), type[UnitSystem])
+assert_type(BUILTIN_SYSTEMS, tuple[type[UnitSystem], ...])
+assert_type(x_default.to_system(system_named("si")), Length[float, UnitSystem])
 
 # Raw numbers come from choosing a system, and unbinding keeps the type's kind.
 assert_type(x_default.to_system(Real).value, float)

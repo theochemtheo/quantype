@@ -39,10 +39,10 @@ np.testing.assert_allclose(force.magnitude(u.eV_per_angstrom), [-2, -4, -6])
 np.testing.assert_allclose(hessian.magnitude(u.eV_per_angstrom_squared), 2 * np.eye(3))
 ```
 
-`value_and_grad` gets the energy and positive gradient from one model evaluation;
-physical force is the **negative** gradient. Further arguments pass through
-unchanged and keep their static types. The default first-argument derivative
-has the precise static result `Force[jax.Array]`, and its Hessian
+`value_and_grad` gets the energy and positive gradient from one model
+evaluation; physical force is the **negative** gradient. Further arguments pass
+through unchanged and keep their static types. The default first-argument
+derivative has the precise static result `Force[jax.Array]`, and its Hessian
 `ForceConstant[jax.Array]`.
 
 ## Differentiate several arguments

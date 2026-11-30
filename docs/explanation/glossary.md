@@ -8,7 +8,8 @@ a brief definition on hover; follow the link for context. The
 
 A declared physical meaning, such as `Length`, `Pressure`, or `EnergyDensity`.
 Kinds are nominal: having the same dimensions does not make two kinds
-interchangeable. See [nominal meanings](physical-model.md#kinds-are-nominal-meanings).
+interchangeable. See
+[nominal meanings](physical-model.md#kinds-are-nominal-meanings).
 
 ## Dimensions
 
@@ -56,12 +57,14 @@ Adding two absolute temperatures is undefined in this API. See
 
 A physical result whose declared factor structure is retained rather than
 replaced by a named kind. Examples include `LengthTime` and more general
-`Quantity[Mul[...], ...]` types. Equal dimensions do not supply a missing relation.
-See [declared relations and structural products](physical-model.md#declared-relations-and-structural-products).
+`Quantity[Mul[...], ...]` types. Equal dimensions do not supply a missing
+relation. See
+[declared relations and structural products](physical-model.md#declared-relations-and-structural-products).
 
 ## Validation boundary
 
 The point where external data is checked and converted into an intended
 quantity type. `Length.parse`, a Pydantic field, and `TypeAdapter` are examples.
-`from_value` is not a validation boundary: it trusts that raw numbers already
-use the named system's units. See [validate data](../how-to/validate-data.md).
+`from_value` and `from_magnitude` are not validation boundaries: they trust
+that raw numbers already use the named system's units, or the named unit. See
+[validate data](../how-to/validate-data.md).

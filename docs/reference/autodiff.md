@@ -13,8 +13,9 @@ relations. Hessians divide twice. `Energy / Length -> Force` and
 
 !!! warning "A gradient is not physical force"
 
-    The returned gradient is **positive**: physical force is `-gradient`.
-    The `Force` [kind](../explanation/glossary.md#kind "A nominal physical meaning, not just a dimension vector.")
+    The returned gradient is **positive**: physical force is `-gradient`. The
+    `Force`
+    [kind](../explanation/glossary.md#kind "A nominal physical meaning, not just a dimension vector.")
     specifies the derivative's physical units, not its sign convention.
 
 The output must be a scalar quantity; differentiated arguments must be
@@ -25,9 +26,10 @@ must match exactly, including `NoSystem`; mismatches raise `TypeError`.
 
     An explicit system produces derivatives in that system's units, rescaled for
     any overridden kinds (for example LAMMPS pressure in bar). With `NoSystem`,
-    derivatives use [reference units](units.md#reference-units-and-conversion-precision)
-    (Å, eV, fs, etc.), independently of displayed input units: energy in kcal/mol
-    versus length in nm still gives eV/Å.
+    derivatives use
+    [reference units](units.md#reference-units-and-conversion-precision) (Å, eV,
+    fs, etc.), independently of displayed input units: energy in kcal/mol versus
+    length in nm still gives eV/Å.
 
 Named derivative results and the system parameter are refined in generated
 stubs, including system-generic functions. Unlisted relations retain structural
@@ -46,27 +48,29 @@ sequences do not have equally precise static result kinds. See
 | `ujax.jit(fun)` | Compiled callable with the original callable's static signature |
 | `ujax.vmap(fun, in_axes=0, out_axes=0)` | Vectorized callable; static signature preserved, shapes not tracked |
 
-`grad` / `value_and_grad` accept integer or tuple-of-integer `argnums`; an integer
-returns one derivative and a tuple returns a tuple, even for a one-item tuple.
-`hessian` accepts one integer, not a tuple. Other arguments and keyword arguments
-pass through to the model. Default first-argument stubs use a ParamSpec to
-preserve further parameter types; explicit nondefault `argnums` uses an untyped
-result signature. These are not wrappers for arbitrary `jax.grad` options;
-JVP/VJP are not part of this public adapter surface.
+`grad` / `value_and_grad` accept integer or tuple-of-integer `argnums`; an
+integer returns one derivative and a tuple returns a tuple, even for a one-item
+tuple. `hessian` accepts one integer, not a tuple. Other arguments and keyword
+arguments pass through to the model. Default first-argument stubs use a
+ParamSpec to preserve further parameter types; explicit nondefault `argnums`
+uses an untyped result signature. These are not wrappers for arbitrary
+`jax.grad` options; JVP/VJP are not part of this public adapter surface.
 
 Nonquantity differentiated arguments or nonquantity outputs raise `TypeError`.
 Nonscalar quantity outputs fail JAX's scalar-output differentiation requirement.
-Use `ujax.grad`, not native `jax.grad`, for quantity outputs: before registration
-JAX rejects quantities as invalid JAX types; after registration it treats the
-output as a container rather than the scalar numerical output it requires.
+Use `ujax.grad`, not native `jax.grad`, for quantity outputs: before
+registration JAX rejects quantities as invalid JAX types; after registration it
+treats the output as a container rather than the scalar numerical output it
+requires.
 
 ## JAX pytrees and transformations
 
 Importing `ujax` registers quantities as single-leaf pytrees. The leaf contains
 raw system values, or reference-unit values in `NoSystem`. Static metadata is
 the semantic kind and system, **not the display unit**. `jit` and `vmap` accept
-these quantities; `lax.cond` and `lax.scan` can handle compatible branches/states
-with differing display units. Different systems have different tree structures.
+these quantities; `lax.cond` and `lax.scan` can handle compatible
+branches/states with differing display units. Different systems have different
+tree structures.
 
 One trace can serve inputs given in nm, Å, or bohr. Flattening a `NoSystem`
 quantity stored in another unit rescales outside the trace; this can round the
@@ -76,10 +80,11 @@ are displayed in reference units without a system, or system units when bound.
 
 !!! warning "Name magnitude units inside JAX transformations"
 
-    Inside a transformation, `.magnitude()` on a `NoSystem` quantity sees reference
-    units, unlike the original outside object. Name the unit explicitly
-    (`x.magnitude(u.nm)`) in traced code. `jax.numpy` cannot dispatch quantities;
-    use [quantype.numpy](numerical-operations.md#runtime-dispatch-versus-static-support).
+    Inside a transformation, `.magnitude()` on a `NoSystem` quantity sees
+    reference units, unlike the original outside object. Name the unit
+    explicitly (`x.magnitude(u.nm)`) in traced code. `jax.numpy` cannot dispatch
+    quantities; use
+    [quantype.numpy](numerical-operations.md#runtime-dispatch-versus-static-support).
     Quantities are unhashable and cannot be `jax.jit` static arguments; pass an
     appropriate hashable numerical representation and reconstruct if a static
     argument is truly needed.
@@ -108,6 +113,7 @@ detaching use `q.apply(lambda raw: raw.to(device))` or
 `q.apply(lambda raw: raw.detach())`. A raw-model output may be wrapped using
 `Energy[torch.Tensor](raw, u.eV)`, preserving its graph while asserting physical
 meaning. `Energy.from_value(raw, Atomistic)` instead asserts raw values in the
-system's units. [Serialization](serialization.md#value-boundary-and-unit-selection)
-is an explicit host boundary that loses graph/device state; it is not a model
+system's units.
+[Serialization](serialization.md#value-boundary-and-unit-selection) is an
+explicit host boundary that loses graph/device state; it is not a model
 checkpoint API.

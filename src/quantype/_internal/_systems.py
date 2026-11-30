@@ -44,6 +44,7 @@ if TYPE_CHECKING:
 
 __all__ = [
     "ASE",
+    "BUILTIN_SYSTEMS",
     "CGS",
     "SI",
     "AnySystem",
@@ -59,6 +60,7 @@ __all__ = [
     "into_system",
     "overridden_kinds",
     "require_system",
+    "system_named",
 ]
 
 AXIS_KINDS = dict(
@@ -229,7 +231,8 @@ class UnitSystem(_System):
             )
         unit = derived.get(semantic)
         if unit is None:
-            unit = derived[semantic] = _derive(cls, semantic)
+            # Threads deriving at once agree on the first unit stored.
+            unit = derived.setdefault(semantic, _derive(cls, semantic))
         return unit
 
     @classmethod
@@ -683,15 +686,44 @@ class Atomic(UnitSystem, name="atomic"):
 
 _deferred_validation = False
 
-# A product without a system shows in the first of these that stores each
-# operand's kind in that operand's unit, else in Atomistic. ASE is left out: it
-# is the only one that derives Da from its base units, so simplified() would
-# rewrite every dalton in ASE's time unit.
-DISPLAY_SYSTEMS: tuple[type[UnitSystem], ...] = (
+BUILTIN_SYSTEMS: tuple[type[UnitSystem], ...] = (
     Atomistic,
+    ASE,
     Metal,
     Real,
     SI,
     CGS,
     Atomic,
 )
+
+# A product without a system shows in the first of these that stores each
+# operand's kind in that operand's unit, else in Atomistic. ASE is left out: it
+# is the only one that derives Da from its base units, so simplified() would
+# rewrite every dalton in ASE's time unit.
+DISPLAY_SYSTEMS: tuple[type[UnitSystem], ...] = tuple(
+    system for system in BUILTIN_SYSTEMS if system is not ASE
+)
+
+
+def system_named(name: str) -> type[UnitSystem]:
+    """The built-in unit system whose ``name`` this is, ignoring case.
+
+    ``system_named("ase") is ASE`` and ``system_named("SI") is SI``. Only the
+    systems in ``BUILTIN_SYSTEMS`` match; pass a custom system's class instead.
+    An unknown name raises ``ValueError``, as does ``"none"``, the name of
+    ``NoSystem``, and a name that is not a string raises ``TypeError``.
+    """
+    if not isinstance(name, str):  # pyright: ignore[reportUnnecessaryIsInstance]
+        raise TypeError(
+            f"Unit system names are strings; received {type(name).__name__}"
+        )
+    wanted = name.lower()
+    for system in BUILTIN_SYSTEMS:
+        if system.name == wanted:
+            return system
+    names = ", ".join(system.name for system in BUILTIN_SYSTEMS)
+    if wanted == NoSystem.name:
+        raise ValueError(
+            f"{name!r} names NoSystem, which isn't a unit system; choose one of {names}"
+        )
+    raise ValueError(f"Unknown unit system {name!r}; choose one of {names}")

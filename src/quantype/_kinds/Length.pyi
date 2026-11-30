@@ -130,6 +130,9 @@ class Length(Quantity[LengthKind,V,S]):
  @classmethod
  @_v
  def from_value[W,T:UnitSystem](cls,value:W,system:type[T])->Length[W,T]:...
+ @classmethod
+ @_v
+ def from_magnitude[W](cls,value:W,unit:Unit[LengthKind])->Length[W,NoSystem]:...
  @_v
  def apply(self,function:Callable[[V],V],/)->Length[V,S]:...
  @classmethod

@@ -11,8 +11,10 @@ changes data on the way through: 125,373 of 1,000,000 random float64 values
 given in nm come back different from `.magnitude(u.nm)`.
 
 Can a user opt into a unit system where raw numbers are needed, without losing
-what [ADR-003](https://github.com/theochemtheo/quantype/blob/main/docs/decisions/superseded/ADR-003-unit-system-is-a-type-parameter.md) gives:
-`.value` has one meaning for each static type, and systems never mix silently?
+what
+[ADR-003](https://github.com/theochemtheo/quantype/blob/main/docs/decisions/superseded/ADR-003-unit-system-is-a-type-parameter.md)
+gives: `.value` has one meaning for each static type, and systems never mix
+silently?
 
 The decision covers the default system, how default-system quantities store
 their numbers, `.value`, `from_value`, and `with_value`, equality and hashing,
@@ -32,11 +34,11 @@ keep their current behavior.
 
 ## Decision Outcome
 
-Chosen option: "a null system that keeps each value in its input unit",
-because it is the only option where nothing converts unless units differ or a
-system is chosen, while bound systems keep every guarantee of ADR-003 and all
-four checkers enforce the null system's rules. The prototypes and measurements
-are in [opt-in unit systems](https://github.com/theochemtheo/quantype/blob/main/docs/design/opt-in-unit-system.md).
+Chosen option: "a null system that keeps each value in its input unit", because
+it is the only option where nothing converts unless units differ or a system is
+chosen, while bound systems keep every guarantee of ADR-003 and all four
+checkers enforce the null system's rules. The prototypes and measurements are in
+[opt-in unit systems](https://github.com/theochemtheo/quantype/blob/main/docs/design/opt-in-unit-system.md).
 
 ```python
 x = Length[float](2, u.nm)  # Length[float, NoSystem]; stores 2.0 in nm
@@ -111,10 +113,10 @@ in its receiver's system or in none, and has an overload for a null-system
 receiver whose result takes the operand's system. The `quantype.numpy`
 functions of operands of one kind have per-kind overloads that do the same.
 
-This supersedes ADR-003, whose system type parameter carries over unchanged,
-and replaces one rule of [ADR-004](ADR-004-display-unit-is-presentation.md): products,
-ratios, and powers of null-system quantities show their operands' units
-composed instead of the system's unit.
+This supersedes ADR-003, whose system type parameter carries over unchanged, and
+replaces one rule of [ADR-004](ADR-004-display-unit-is-presentation.md):
+products, ratios, and powers of null-system quantities show their operands'
+units composed instead of the system's unit.
 
 ### Consequences
 
@@ -250,9 +252,9 @@ follow if code turns up that has its numbers in a unit it can name.
 ### Names and display order
 
 * The null system is `NoSystem`, which reads clearly in every message
-  (`Length has no raw numbers without a unit system`). `Unspecified` and `Portable`
-  were alternatives. The prototype used `Unbound`, which collides with
-  "unbound type variable" in checker output. `Free` was rejected.
+    (`Length has no raw numbers without a unit system`). `Unspecified` and
+    `Portable` were alternatives. The prototype used `Unbound`, which collides
+    with "unbound type variable" in checker output. `Free` was rejected.
 * A composed unit takes the name of the kind's unit in the first of
   `Atomistic`, `Metal`, `Real`, `SI`, `CGS`, and `Atomic` whose scale it has.
   Any catalogue unit of the same scale was rejected: nm/ps × fs would show

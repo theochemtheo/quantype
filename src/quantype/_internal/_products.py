@@ -7,6 +7,7 @@ first use.
 
 from __future__ import annotations
 
+import threading
 from typing import TYPE_CHECKING, Any
 
 from quantype._internal._semantics import (
@@ -16,6 +17,7 @@ from quantype._internal._semantics import (
     Expression,
     Kind,
     Semantic,
+    table_loaded,
 )
 
 if TYPE_CHECKING:
@@ -25,6 +27,9 @@ if TYPE_CHECKING:
 
 _CLASSES: dict[tuple[str, str], type[Quantity[Any, Any, Any]]] = {}
 _SEMANTICS: dict[tuple[str, str], Expression] = {}
+# Each pair and constant class is created once, so every thread sees one class.
+# Reentrant: creating a class runs hooks and imports that may create another.
+CREATION_LOCK = threading.RLock()
 # Called with each pair class when it is created, so JAX can register it.
 CLASS_HOOKS: list[Callable[[type[Quantity[Any, Any, Any]]], None]] = []
 
@@ -61,6 +66,7 @@ def register(kinds: Mapping[str, Kind], pairs: str, entries: str, module: str) -
         operation, left, right, result = row.split()
         named = kinds[result]
         ENTRIES[operation, by_name[left], by_name[right]] = named
+    table_loaded(kinds["Dimensionless"])
 
 
 def pair_class(
@@ -69,15 +75,19 @@ def pair_class(
     """The class for a registered pair, created on first use."""
     key = (module, name)
     cls = _CLASSES.get(key)
-    if cls is None:
-        semantic = _SEMANTICS.get(key)
-        if semantic is None:
-            raise AttributeError(f"module {module!r} has no attribute {name!r}")
-        bases: tuple[Any, ...] = (base,)
-        cls = type(name, bases, {"__module__": module, "_semantic": semantic})
-        _CLASSES[key] = cls
-        for hook in CLASS_HOOKS:
-            hook(cls)
+    if cls is not None:
+        return cls
+    with CREATION_LOCK:
+        cls = _CLASSES.get(key)
+        if cls is None:
+            semantic = _SEMANTICS.get(key)
+            if semantic is None:
+                raise AttributeError(f"module {module!r} has no attribute {name!r}")
+            bases: tuple[Any, ...] = (base,)
+            cls = type(name, bases, {"__module__": module, "_semantic": semantic})
+            for hook in CLASS_HOOKS:
+                hook(cls)
+            _CLASSES[key] = cls
     return cls
 
 
@@ -112,4 +122,5 @@ def constant_class_for(semantic: Expression) -> type[Constant[Any]] | None:
 
 def created() -> tuple[type[Quantity[Any, Any, Any]], ...]:
     """The pair classes created so far."""
-    return tuple(_CLASSES.values())
+    with CREATION_LOCK:
+        return tuple(_CLASSES.values())

@@ -1,13 +1,17 @@
 # quantype
 
-Physical quantities whose **[kind](explanation/glossary.md#kind "A declared physical meaning, distinct from dimensions.") and [unit system](explanation/glossary.md#unit-system "A convention fixing the units of raw stored numbers.") are part of the type**.
-Use ordinary floats or NumPy, JAX, and Torch arrays; check physical algebra with
-mypy, Pyright, Pyrefly, or ty, without a plugin.
+Physical quantities whose
+**[kind](explanation/glossary.md#kind "A declared physical meaning, distinct from dimensions.")
+and
+[unit system](explanation/glossary.md#unit-system "A convention fixing the units of raw stored numbers.")
+are part of the type**. Use ordinary floats or NumPy, JAX, and Torch arrays;
+check physical algebra with mypy, Pyright, Pyrefly, or ty, without a plugin.
 
 !!! info "Development documentation"
 
     This site follows `main`, not necessarily the latest PyPI release. The
-    [build identity](#build-identity) records its package version and source revision.
+    [build identity](#build-identity) records its package version and source
+    revision.
 
 ## First calculation
 
@@ -28,13 +32,13 @@ convert it, then find distances from a NumPy array.
 
 ## Markdown and coding agents
 
-The [agent index](llms.txt) describes when to consult each exported Markdown page.
-Use **Copy as Markdown** beside a page title to copy that page from the same source.
-Restrictions in these pages apply to both runtime code and static types unless a
-page explicitly distinguishes them.
+The [agent index](llms.txt) describes when to consult each exported Markdown
+page. Use **Copy as Markdown** beside a page title to copy that page from the
+same source. Restrictions in these pages apply to both runtime code and static
+types unless a page explicitly distinguishes them.
 
-The [source repository](https://github.com/theochemtheo/quantype) contains the same
-Markdown, contributor tooling, and historical design evidence. Start with
+The [source repository](https://github.com/theochemtheo/quantype) contains the
+same Markdown, contributor tooling, and historical design evidence. Start with
 [Development](contributing/development.md) to change the library or these pages.
 
 ## Build identity

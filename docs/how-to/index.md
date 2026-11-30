@@ -1,6 +1,7 @@
 # How-to guides
 
-Choose a task once you know the basics from [Getting started](../tutorials/getting-started.md).
+Choose a task once you know the basics from
+[Getting started](../tutorials/getting-started.md).
 
 | Task | Use it to |
 | --- | --- |
@@ -17,4 +18,5 @@ Choose a task once you know the basics from [Getting started](../tutorials/getti
 | [Generate a catalogue](custom-catalogues.md) | Add kinds and relations in a separate nominal API; requires Ruff |
 
 For an exact signature or restriction, use [Reference](../reference/index.md).
-For a failure you are already seeing, use [Troubleshooting](../troubleshooting.md).
+For a failure you are already seeing, use
+[Troubleshooting](../troubleshooting.md).

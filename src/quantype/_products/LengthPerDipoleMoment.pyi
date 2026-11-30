@@ -282,6 +282,9 @@ class LengthPerDipoleMoment(Quantity[Div[LengthKind,DipoleMomentKind],V,S]):
  @classmethod
  @_v
  def from_value[W,T:UnitSystem](cls,value:W,system:type[T])->_C[W,T]:...
+ @classmethod
+ @_v
+ def from_magnitude[W](cls,value:W,unit:Unit[Div[LengthKind,DipoleMomentKind]])->_C[W,NoSystem]:...
  @_v
  def apply(self,function:Callable[[V],V],/)->_C[V,S]:...
 class _LengthPerDipoleMomentConstant(Constant[Div[LengthKind,DipoleMomentKind]]):

@@ -1,7 +1,9 @@
 """Collect README and published user-documentation examples with Sybil."""
 
 import ast
+import os
 import re
+import sys
 import tomllib
 from collections.abc import Iterator
 from dataclasses import dataclass
@@ -274,6 +276,18 @@ SYBIL = Sybil(
     fixtures=["_documentation_cwd"],
 )
 pytest_collect_file = SYBIL.pytest()
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _check_free_threaded_worker() -> Iterator[None]:
+    yield
+    if (
+        os.environ.get("PYTHON_GIL") == "0"
+        and getattr(sys, "_is_gil_enabled", lambda: True)()
+    ):
+        pytest.fail(
+            "PYTHON_GIL=0 requires the GIL to stay disabled in each pytest worker"
+        )
 
 
 @pytest.fixture(scope="module")

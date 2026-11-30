@@ -34,7 +34,8 @@ assert force.magnitude(u.eV_per_angstrom) == 0.15
 ```
 
 Dividing an energy by a length gives a force, not an arbitrary dimensioned
-number. Its [kind](../explanation/glossary.md#kind "The declared physical meaning of a quantity.")
+number. Its
+[kind](../explanation/glossary.md#kind "The declared physical meaning of a quantity.")
 is `Force`; a type checker infers `Force[float]` for `force` too.
 
 `[float]` asks the constructor to convert its input to Python floating-point
@@ -49,7 +50,8 @@ Force(1.5 eV/nm)
 Force(0.15 eV/Å)
 ```
 
-`.to(unit)` returns a new [presentation](../explanation/glossary.md#display-unit "The unit used to show a quantity, not necessarily its storage unit.")
+`.to(unit)` returns a new
+[presentation](../explanation/glossary.md#display-unit "The unit used to show a quantity, not necessarily its storage unit.")
 of the same physical value. Use
 [`.magnitude(unit)`](../reference/quantities.md#conversion-and-numerical-access)
 when another library needs a plain number in a known unit.
@@ -132,7 +134,8 @@ suite. Use a current version rather than relying on an older bundled checker.
 
 ## Next steps
 
-- [Test quantities](../how-to/test-quantities.md) across different display units.
+- [Test quantities](../how-to/test-quantities.md) across different display
+    units.
 - [Work with arrays](../how-to/arrays.md) for indexing, numerical backends,
   scaling, and unit-invariant operations.
 - [Validate configuration](../how-to/validate-data.md) and

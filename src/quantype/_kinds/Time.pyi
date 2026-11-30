@@ -130,6 +130,9 @@ class Time(Quantity[TimeKind,V,S]):
  @classmethod
  @_v
  def from_value[W,T:UnitSystem](cls,value:W,system:type[T])->Time[W,T]:...
+ @classmethod
+ @_v
+ def from_magnitude[W](cls,value:W,unit:Unit[TimeKind])->Time[W,NoSystem]:...
  @_v
  def apply(self,function:Callable[[V],V],/)->Time[V,S]:...
  @classmethod

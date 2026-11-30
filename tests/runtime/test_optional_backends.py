@@ -15,6 +15,7 @@ def test_independent_backend(backend: str, blocked: str) -> None:
         pytest.skip(f"{backend} is not installed")
     program = f"""
 import importlib.abc
+import os
 import sys
 class BlockOtherBackend(importlib.abc.MetaPathFinder):
     def find_spec(self, fullname, path=None, target=None):
@@ -40,7 +41,11 @@ x = Length[torch.Tensor](torch.tensor([1., 2.], requires_grad=True), u.length.na
 energy = Energy[torch.Tensor]((x.magnitude(u.angstrom)**2).sum(), u.eV)
 assert isinstance(utorch.grad(energy, x), Force)
 """
-    program += f"\nassert {blocked!r} not in sys.modules\n"
+    program += f"""
+assert {blocked!r} not in sys.modules
+if os.environ.get("PYTHON_GIL") == "0":
+    assert not sys._is_gil_enabled(), "backend import enabled the GIL"
+"""
     subprocess.run([sys.executable, "-c", program], check=True)  # noqa: S603
 
 

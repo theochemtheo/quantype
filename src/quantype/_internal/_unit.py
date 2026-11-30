@@ -156,8 +156,15 @@ _UNIT_LOOKUPS: dict[Kind, Callable[[str], Unit[Any]]] = {}
 _CATALOGUE_UNITS: dict[Kind, tuple[Unit[Any], ...]] = {}
 
 
-@cache
+_BUILTIN: dict[None, dict[str, Unit[Any]]] = {}
+
+
 def _builtin_units() -> dict[str, Unit[Any]]:
+    units = _BUILTIN.get(None)
+    return units if units is not None else _build_builtin_units()
+
+
+def _build_builtin_units() -> dict[str, Unit[Any]]:
     from quantype._internal._registry import unit_specs
 
     units: dict[str, Unit[Any]] = {}
@@ -165,7 +172,9 @@ def _builtin_units() -> dict[str, Unit[Any]]:
         unit: Unit[Any] = Unit(name, spec.kind, spec.scale, spec.offset, spec.symbol)
         for identifier in (name, *spec.aliases):
             units[identifier] = unit
-    return units
+    # Publish only the completed map. Building under a lock could deadlock
+    # if a finalizer triggered by an allocation looks up a unit.
+    return _BUILTIN.setdefault(None, units)
 
 
 def get_unit(name: str, *, kind: Semantic | None = None) -> Unit[Any]:
@@ -195,4 +204,7 @@ def units_of(kind: Kind) -> tuple[Unit[Any], ...]:
 def known_kinds() -> tuple[Kind, ...]:
     """Built-in kinds, then kinds of generated catalogues imported so far."""
     builtin = tuple(KINDS.values())
-    return builtin + tuple(kind for kind in _CATALOGUE_UNITS if kind not in builtin)
+    # An application catalogue imported in another thread adds kinds; copy()
+    # holds the dict's lock, where iterating it directly could see it resize.
+    imported = _CATALOGUE_UNITS.copy()
+    return builtin + tuple(kind for kind in imported if kind not in builtin)
