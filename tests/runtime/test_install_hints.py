@@ -112,7 +112,10 @@ def test_other_missing_modules_are_not_reported_as_the_extra(
     }
     # utorch looks for torch before importing its adapter, so torch must be
     # findable for the adapter's own failure to surface in tiers without it.
-    finders = [_ModuleBlocker(internal), _Findable(root)]
+    finders: list[_ModuleBlocker | _Findable] = [
+        _ModuleBlocker(internal),
+        _Findable(root),
+    ]
     sys.meta_path[:0] = finders
     try:
         with pytest.raises(ModuleNotFoundError) as raised:
