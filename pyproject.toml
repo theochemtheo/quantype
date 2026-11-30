@@ -48,20 +48,25 @@ torch = ["torch>=2.14.0"]
 
 [dependency-groups]
 dev = [
-  "mypy>=2.3.1",
   "prek>=0.5.4",
-  "pyrefly>=1.3.2",
-  "pyright>=1.1.414",
   "pytest-sugar>=1.1.1",
   "rust-just>=1.58.0",
   # Only scripts/generate_codata.py reads SciPy's bundled NIST tables.
   "scipy>=1.13",
   "scipy-stubs>=1.13",
   "tombi>=1.5.8",
-  "ty>=0.0.84",
   "zizmor>=1.30.1",
+  { include-group = "checkers" },
   { include-group = "docs" },
   { include-group = "test" },
+]
+# Split out of `dev` so free-threaded CI can run the generated-catalogue checks
+# without `docs`, whose zensical has no free-threaded wheel.
+checkers = [
+  "mypy>=2.3.1",
+  "pyrefly>=1.3.2",
+  "pyright>=1.1.414",
+  "ty>=0.0.84",
 ]
 docs = ["zensical>=0.1.1"]
 # `test` is split out of `dev` so CI can build deliberately incomplete

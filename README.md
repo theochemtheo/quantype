@@ -28,7 +28,8 @@ uv add 'quantype[torch]'     # Torch tensors and autograd
 
 `python -m pip install quantype` also works in an activated virtual environment.
 quantype needs Python 3.12 or newer, and its only core dependencies are NumPy
-and Pydantic v2. It also runs on free-threaded Python 3.14t. It is alpha software, and the API may change before 1.0.
+and Pydantic v2. Support for free-threaded Python 3.14t is in beta. It is alpha
+software, and the API may change before 1.0.
 
 ## Quantities and their types
 

@@ -53,7 +53,9 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   some threads while the product table was still loading, the built-in units
   could be built twice so that `get_unit("nanometer")` returned different
   objects, and a constant such as `constants.hbar` could be created twice.
-  This happened with the GIL as well as on free-threaded Python.
+  A product class created while `quantype.ujax` was first imported could
+  miss its JAX pytree registration. This happened with the GIL as well as on
+  free-threaded Python.
 
 ## [0.4.0] - 2026-11-13
 

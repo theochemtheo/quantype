@@ -74,3 +74,46 @@ race(lambda: (
 def test_threads_racing_through_first_use_agree(program: str) -> None:
     source = PREAMBLE + textwrap.dedent(program)
     subprocess.run([sys.executable, "-c", source], check=True)  # noqa: S603
+
+
+# The racer creates LengthTime just after quantype.ujax lists the existing
+# classes. Unless that listing and the registration hook are atomic, JAX never
+# learns of LengthTime; with them, the racer waits for the import to finish.
+JAX_REGISTRATION = """\
+import threading
+
+import jax
+
+from quantype import Length, Time, u
+from quantype._internal import _products
+
+created = _products.created
+racers = []
+
+
+def product():
+    return Length[float](1.0, u.nm) * Time[float](1.0, u.fs)
+
+
+def created_then_race():
+    classes = created()
+    racer = threading.Thread(target=product)
+    racer.start()
+    racer.join(timeout=0.5)
+    racers.append(racer)
+    return classes
+
+
+_products.created = created_then_race
+import quantype.ujax  # noqa: E402, F401
+
+racers[0].join()
+length_time = product()
+assert type(length_time).__name__ == "LengthTime"
+assert jax.tree_util.tree_leaves(length_time)[0] is not length_time, "not a pytree"
+"""
+
+
+def test_pair_class_created_while_jax_support_loads_is_a_pytree() -> None:
+    pytest.importorskip("jax")
+    subprocess.run([sys.executable, "-c", JAX_REGISTRATION], check=True)  # noqa: S603

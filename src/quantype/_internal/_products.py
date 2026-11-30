@@ -120,4 +120,5 @@ def constant_class_for(semantic: Expression) -> type[Constant[Any]] | None:
 
 def created() -> tuple[type[Quantity[Any, Any, Any]], ...]:
     """The pair classes created so far."""
-    return tuple(_CLASSES.values())
+    with CREATION_LOCK:
+        return tuple(_CLASSES.values())

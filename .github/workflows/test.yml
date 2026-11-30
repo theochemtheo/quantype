@@ -151,11 +151,13 @@ jobs:
             cache-suffix: all-extras
           - python: "3.13"
             cache-suffix: all-extras-3.13
+          # zensical, in the dev group, has no free-threaded wheel.
           - python: "3.14t"
             cache-suffix: all-extras-3.14t
+            sync: "--no-default-groups --group test --group checkers"
     env:
-      # An environment variable, unlike --python, reaches the `uv run` inside
-      # `just test`; otherwise .python-version's 3.12 replaces the environment.
+      # An environment variable, unlike --python, reaches every uv command;
+      # otherwise .python-version's 3.12 replaces the environment.
       UV_PYTHON: ${{ matrix.python }}
     steps:
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
@@ -166,8 +168,10 @@ jobs:
           version: "0.13.0"
           cache-suffix: ${{ matrix.cache-suffix }}
           save-cache: ${{ github.ref == 'refs/heads/main' }}
-      - run: uv sync --locked --all-extras
-      - run: uv run just test
+      - run: uv sync --locked --all-extras $SYNC_ARGS
+        env:
+          SYNC_ARGS: ${{ matrix.sync }}
+      - run: uv run --no-sync pytest tests/runtime README.md docs -n auto --dist=loadfile
         env:
           QUANTYPE_TEST_TIER: full
 
