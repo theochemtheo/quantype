@@ -44,6 +44,7 @@ if TYPE_CHECKING:
 
 __all__ = [
     "ASE",
+    "BUILTIN_SYSTEMS",
     "CGS",
     "SI",
     "AnySystem",
@@ -59,6 +60,7 @@ __all__ = [
     "into_system",
     "overridden_kinds",
     "require_system",
+    "system_named",
 ]
 
 AXIS_KINDS = dict(
@@ -695,3 +697,34 @@ DISPLAY_SYSTEMS: tuple[type[UnitSystem], ...] = (
     CGS,
     Atomic,
 )
+
+BUILTIN_SYSTEMS: tuple[type[UnitSystem], ...] = (
+    Atomistic,
+    ASE,
+    Metal,
+    Real,
+    SI,
+    CGS,
+    Atomic,
+)
+
+
+def system_named(name: str) -> type[UnitSystem]:
+    """The built-in unit system whose ``name`` this is, ignoring case.
+
+    ``system_named("ase") is ASE`` and ``system_named("SI") is SI``. Custom
+    systems aren't looked up. ``"none"`` names ``NoSystem``, which isn't a unit
+    system, so it raises ``ValueError`` like an unknown name.
+    """
+    if not isinstance(name, str):  # pyright: ignore[reportUnnecessaryIsInstance]
+        raise TypeError(f"A unit system name is a string; received {name!r}")
+    wanted = name.lower()
+    for system in BUILTIN_SYSTEMS:
+        if system.name == wanted:
+            return system
+    names = ", ".join(system.name for system in BUILTIN_SYSTEMS)
+    if wanted == NoSystem.name:
+        raise ValueError(
+            f"{name!r} names NoSystem, which isn't a unit system; choose one of {names}"
+        )
+    raise ValueError(f"Unknown unit system {name!r}; choose one of {names}")

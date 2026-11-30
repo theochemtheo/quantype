@@ -24,6 +24,10 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   magnitudes are stored in another unit.
 - The quantities reference lists when construction keeps the array it is
   given.
+- `quantype.systems.system_named(name)` returns the built-in unit system with
+  that name, ignoring case: `system_named("ase") is ASE`. An unknown name, or
+  `"none"`, raises `ValueError` listing the valid names.
+  `quantype.systems.BUILTIN_SYSTEMS` lists the built-in systems in order.
 - Development documentation site with task-oriented guides, exact API reference,
   search, visible callouts, a linked glossary, Markdown exports, and a curated
   agent index. Local editorial and production-path previews are available through

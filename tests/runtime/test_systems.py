@@ -9,7 +9,7 @@ import math
 import re
 import warnings
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import numpy as np
 import numpy.typing as npt
@@ -34,6 +34,7 @@ from quantype.core import get_unit
 from quantype.serialization import load_npz, save_npz
 from quantype.systems import (
     ASE,
+    BUILTIN_SYSTEMS,
     CGS,
     SI,
     Atomic,
@@ -43,6 +44,7 @@ from quantype.systems import (
     Real,
     StorageRangeWarning,
     UnitSystem,
+    system_named,
 )
 
 BUILTIN = (Atomistic, ASE, Metal, Real, SI, CGS, Atomic)
@@ -116,6 +118,44 @@ def test_builtin_base_units(
     assert system.unit_for(Temperature) is u.kelvin
     assert system.unit_for(TemperatureDifference) is u.delta_kelvin
     assert system.unit_for("AtomCount") is u.atom
+
+
+def test_builtin_systems_lists_every_builtin_in_order() -> None:
+    assert BUILTIN_SYSTEMS == BUILTIN
+
+
+@pytest.mark.parametrize("system", BUILTIN)
+def test_system_named_finds_each_builtin(system: type[UnitSystem]) -> None:
+    assert system_named(system.name) is system
+    assert system_named(system.name.upper()) is system
+
+
+@pytest.mark.parametrize("name", ["none", "None", "gromacs", "", "s i"])
+def test_system_named_refuses_other_names_and_lists_the_builtins(name: str) -> None:
+    with pytest.raises(ValueError, match=re.escape(repr(name))) as raised:
+        system_named(name)
+    message = str(raised.value)
+    assert all(system.name in message for system in BUILTIN)
+
+
+def test_system_named_says_none_is_not_a_unit_system() -> None:
+    with pytest.raises(ValueError, match="NoSystem, which isn't a unit system"):
+        system_named("none")
+
+
+def test_system_named_ignores_custom_systems() -> None:
+    class Lab(UnitSystem, name="lab-system-named"):
+        length = u.nm
+        energy = u.eV
+        time = u.ps
+
+    with pytest.raises(ValueError, match="Unknown unit system"):
+        system_named(Lab.name)
+
+
+def test_system_named_needs_a_string() -> None:
+    with pytest.raises(TypeError, match="name is a string"):
+        system_named(cast("Any", SI))
 
 
 def test_unit_for_accepts_classes_names_and_kinds() -> None:

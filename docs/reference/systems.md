@@ -2,7 +2,7 @@
 
 Public imports come from `quantype.systems`: `UnitSystem`, `NoSystem`,
 `AnySystem`, `Atomistic`, `ASE`, `Metal`, `Real`, `SI`, `CGS`, `Atomic`,
-`RangeIssue`, and `StorageRangeWarning`.
+`BUILTIN_SYSTEMS`, `system_named`, `RangeIssue`, and `StorageRangeWarning`.
 
 A [unit system](../explanation/glossary.md#unit-system "A convention fixing the units of raw stored numbers.")
 fixes the units of raw numbers. It is the second quantity type parameter, as
@@ -37,6 +37,34 @@ Every built-in system stores temperature in kelvin and atom and electron counts
 in units of 1. System choice does not change a quantity's kind or dtype; it
 changes the units of storage. See the [range table](units.md#numerical-range)
 before using low-precision atomistic data in SI or CGS.
+
+### Systems by name
+
+Each system has a `name`. `system_named(name)` returns the built-in system with
+that name, ignoring case, for code that reads the system from a file or a
+command line. `BUILTIN_SYSTEMS` lists the built-in systems in the order of the
+table above:
+
+```python
+import pytest
+
+from quantype import Force, u
+from quantype.systems import ASE, BUILTIN_SYSTEMS, SI, system_named
+
+assert system_named("ase") is ASE
+assert system_named("SI") is SI
+names = [system.name for system in BUILTIN_SYSTEMS]
+assert names == ["atomistic", "ase", "metal", "real", "si", "cgs", "atomic"]
+force = Force[float](1.0, u.eV_per_angstrom).to_system(system_named("si"))
+assert force.system is SI
+
+with pytest.raises(ValueError, match="choose one of atomistic, ase"):
+    system_named("gromacs")
+```
+
+An unknown name raises `ValueError` listing the built-in names, and so does
+`"none"`, `NoSystem`'s name, because `NoSystem` isn't a unit system. Custom
+systems aren't looked up; pass the class.
 
 ### Atomistic and ASE
 
