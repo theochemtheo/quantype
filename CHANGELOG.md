@@ -6,6 +6,8 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-11-30
+
 ### Added
 
 - `q.to_numpy()` gives the same kind and system with float64 NumPy array
@@ -16,7 +18,7 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `Energy[float, S]` to `Energy[npt.NDArray[np.float64], S]`.
   `qnp.stack` of float storage now gives array storage statically, as it
   already did at runtime. See
-  [ADR-015](https://github.com/theochemtheo/quantype/blob/main/docs/decisions/ADR-015-storage-forms-are-plain-methods.md).
+  [ADR-015](https://github.com/theochemtheo/quantype/blob/v0.5.0/docs/decisions/ADR-015-storage-forms-are-plain-methods.md).
 - `Kind.from_magnitude(raw, unit)` wraps numbers already in `unit` without a
   unit system, keeping `raw` as it is, as `from_value` does for a system:
   `Force.from_magnitude(raw, u.hartree_per_bohr).magnitude() is raw`. It
@@ -59,6 +61,9 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   A product class created while `quantype.ujax` was first imported could
   miss its JAX pytree registration. This happened with the GIL as well as on
   free-threaded Python.
+- Importing an application catalogue while another thread listed the known
+  kinds, as parsing a unit name, a unit system's first use, and `check_range`
+  do, could raise `RuntimeError: dictionary changed size during iteration`.
 
 ## [0.4.0] - 2026-11-13
 
@@ -196,7 +201,8 @@ constants, JAX and Torch autodiff that types a gradient by its physical kind,
 JSON, Pydantic, and NPZ serialization, and custom catalogues of kinds and
 relations.
 
-[Unreleased]: https://github.com/theochemtheo/quantype/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/theochemtheo/quantype/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/theochemtheo/quantype/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/theochemtheo/quantype/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/theochemtheo/quantype/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/theochemtheo/quantype/compare/v0.1.0...v0.2.0
