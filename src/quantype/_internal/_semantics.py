@@ -2,14 +2,11 @@
 
 from __future__ import annotations
 
-import threading
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Literal, override
+from importlib import import_module
+from typing import Literal, override
 
 from quantype._internal._registry import POWERS, QUANTITIES, RELATIONS, close_relations
-
-if TYPE_CHECKING:
-    from collections.abc import Callable
 
 
 @dataclass(frozen=True, eq=False)
@@ -131,30 +128,28 @@ PAIRS: dict[tuple[str, Kind, Kind | int], Expression] = {}
 PAIR_CLASSES: dict[Expression, tuple[str, str]] = {}
 # A named kind times or over a pair, from either side, when that is named.
 ENTRIES: dict[tuple[str, Semantic, Semantic], Kind] = {}
-_LOADERS: list[Callable[[], object]] = []
-# Reentrant: a table's import can ask for a product in the loading thread.
-_LOADING_LOCK = threading.RLock()
-_loading = 0
+_PENDING_TABLES: dict[Kind, str] = {}
 
 
-def defer_table(loader: Callable[[], object]) -> None:
-    """Load a catalogue's naming table when a product first needs it."""
-    _LOADERS.append(loader)
+def defer_table(catalogue: Kind, module: str) -> None:
+    """Load this catalogue's naming table on first use."""
+    _PENDING_TABLES[catalogue] = module
 
 
-def _load_tables() -> None:
-    # A thread that finds no loader left while another runs one waits for it,
-    # or it would miss the pairs that loader is still registering.
-    global _loading  # noqa: PLW0603 -- counts loads in progress across threads
-    if not _LOADERS and not _loading:
+def table_loaded(catalogue: Kind) -> None:
+    _PENDING_TABLES.pop(catalogue, None)
+
+
+def _load_table(semantic: Semantic) -> None:
+    if not _PENDING_TABLES:
         return
-    with _LOADING_LOCK:
-        while _LOADERS:
-            _loading += 1
-            try:
-                _LOADERS.pop()()
-            finally:
-                _loading -= 1
+    while isinstance(semantic, Expression):
+        semantic = semantic.left
+    owner = DIMENSIONLESS_KINDS.get(semantic, semantic)
+    if (module := _PENDING_TABLES.get(owner)) is not None:
+        # Importlib serializes this module's initialization. Holding another
+        # lock here could deadlock if code in the import uses quantity algebra.
+        import_module(module)
 
 
 def product(
@@ -166,12 +161,12 @@ def product(
         known = PRODUCTS.get((operation, left, right))
         if known is not None:
             return known
-        _load_tables()
+        _load_table(left)
         pair = PAIRS.get((operation, left, right))
         if pair is not None:
             return pair
         return Expression(operation, left, right)
-    _load_tables()
+    _load_table(left)
     named = ENTRIES.get((operation, left, right))
     if named is not None:
         return named
@@ -203,7 +198,7 @@ def power(kind: Semantic, exponent: int) -> Semantic:
             known = PRODUCTS.get(("div", dimensionless, kind))
         if known is not None:
             return known
-        _load_tables()
+        _load_table(kind)
         pair = PAIRS.get(("pow", kind, exponent))
         if pair is not None:
             return pair

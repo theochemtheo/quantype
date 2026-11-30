@@ -17,6 +17,7 @@ from quantype._internal._semantics import (
     Expression,
     Kind,
     Semantic,
+    table_loaded,
 )
 
 if TYPE_CHECKING:
@@ -65,6 +66,7 @@ def register(kinds: Mapping[str, Kind], pairs: str, entries: str, module: str) -
         operation, left, right, result = row.split()
         named = kinds[result]
         ENTRIES[operation, by_name[left], by_name[right]] = named
+    table_loaded(kinds["Dimensionless"])
 
 
 def pair_class(
@@ -83,9 +85,9 @@ def pair_class(
                 raise AttributeError(f"module {module!r} has no attribute {name!r}")
             bases: tuple[Any, ...] = (base,)
             cls = type(name, bases, {"__module__": module, "_semantic": semantic})
-            _CLASSES[key] = cls
             for hook in CLASS_HOOKS:
                 hook(cls)
+            _CLASSES[key] = cls
     return cls
 
 

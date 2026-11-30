@@ -47,16 +47,40 @@ race(lambda: (
 assert results[0][0].__name__ == "LengthTime"
 """,
     "catalogue units": """\
-from quantype import Force, Pressure
 from quantype._internal._unit import get_unit
-from quantype.systems import Real
 
-race(lambda: (
-    get_unit("nanometer"),
-    get_unit("kcal_per_mol"),
-    Real.unit_for(Force),
-    Real.unit_for(Pressure),
-))
+race(lambda: (get_unit("nanometer"), get_unit("kcal_per_mol")))
+""",
+    "reentrant catalogue lookup": """\
+from quantype import u
+from quantype._internal import _registry
+
+unit_specs = _registry.unit_specs
+seen = []
+
+
+def reenter():
+    _registry.unit_specs = unit_specs
+    seen.append(u.nm)
+    return unit_specs()
+
+
+_registry.unit_specs = reenter
+assert u.nm is seen[0]
+""",
+    "synthetic system unit": """\
+from quantype import Force, Length, u
+from quantype.systems import UnitSystem
+
+
+class Lab(UnitSystem, name="thread-probe"):
+    length = Length.define_unit("lab_length", reference=u.nm, scale=3.0)
+    energy = u.eV
+    time = u.ps
+
+
+race(lambda: (Lab.unit_for(Force),))
+assert results[0][0].name == "thread-probe:Force"
 """,
     "constants": """\
 from quantype import constants
@@ -70,50 +94,110 @@ race(lambda: (
 }
 
 
+def _run_program(source: str) -> None:
+    gil_check = """
+import os
+import sys
+
+if os.environ.get("PYTHON_GIL") == "0":
+    assert not sys._is_gil_enabled(), "concurrency subprocess enabled the GIL"
+"""
+    subprocess.run(  # noqa: S603
+        [sys.executable, "-c", source + gil_check], check=True, timeout=30
+    )
+
+
 @pytest.mark.parametrize("program", PROGRAMS.values(), ids=PROGRAMS.keys())
 def test_threads_racing_through_first_use_agree(program: str) -> None:
-    source = PREAMBLE + textwrap.dedent(program)
-    subprocess.run([sys.executable, "-c", source], check=True)  # noqa: S603
+    _run_program(PREAMBLE + textwrap.dedent(program))
 
 
-# The racer creates LengthTime just after quantype.ujax lists the existing
-# classes. Unless that listing and the registration hook are atomic, JAX never
-# learns of LengthTime; with them, the racer waits for the import to finish.
-JAX_REGISTRATION = """\
+JAX_PREAMBLE = """\
 import threading
+from concurrent.futures import ThreadPoolExecutor
 
 import jax
 
 from quantype import Length, Time, u
 from quantype._internal import _products
 
-created = _products.created
-racers = []
+
+class WatchedLock:
+    def __init__(self):
+        self.lock = threading.RLock()
+        self.blocked_or_done = threading.Event()
+
+    def __enter__(self):
+        if not self.lock.acquire(blocking=False):
+            self.blocked_or_done.set()
+            self.lock.acquire()
+
+    def __exit__(self, *exc):
+        self.lock.release()
+
+    def race(self, pool, work):
+        future = pool.submit(work)
+        future.add_done_callback(lambda _: self.blocked_or_done.set())
+        # Let the importing thread continue only once the racer has blocked on
+        # the creation lock or has already finished without blocking.
+        assert self.blocked_or_done.wait(5)
+        return future
+
+
+lock = _products.CREATION_LOCK = WatchedLock()
+left = Length.from_magnitude(1.0, u.nm)
+right = Time.from_magnitude(1.0, u.fs)
 
 
 def product():
-    return Length[float](1.0, u.nm) * Time[float](1.0, u.fs)
+    return left * right
 
 
-def created_then_race():
-    classes = created()
-    racer = threading.Thread(target=product)
-    racer.start()
-    racer.join(timeout=0.5)
-    racers.append(racer)
-    return classes
-
-
-_products.created = created_then_race
-import quantype.ujax  # noqa: E402, F401
-
-racers[0].join()
-length_time = product()
-assert type(length_time).__name__ == "LengthTime"
-assert jax.tree_util.tree_leaves(length_time)[0] is not length_time, "not a pytree"
+def assert_pytree(quantity):
+    assert type(quantity).__name__ == "LengthTime"
+    assert jax.tree_util.tree_leaves(quantity)[0] is not quantity, "not a pytree"
 """
 
+JAX_PROGRAMS = {
+    "during-adapter-import": """\
+created = _products.created
+racers = []
 
-def test_pair_class_created_while_jax_support_loads_is_a_pytree() -> None:
+with ThreadPoolExecutor(max_workers=1) as pool:
+    def created_then_race():
+        classes = created()
+        racers.append(lock.race(pool, product))
+        return classes
+
+    _products.created = created_then_race
+    import quantype.ujax
+
+    assert_pytree(racers[0].result(timeout=5))
+""",
+    "during-class-registration": """\
+import quantype.ujax
+
+(register,) = _products.CLASS_HOOKS
+racers = []
+
+
+def use_product():
+    assert_pytree(product())
+
+
+with ThreadPoolExecutor(max_workers=1) as pool:
+    def register_then_publish(cls):
+        racers.append(lock.race(pool, use_product))
+        register(cls)
+
+    _products.CLASS_HOOKS[:] = [register_then_publish]
+    use_product()
+    racers[0].result(timeout=5)
+""",
+}
+
+
+@pytest.mark.parametrize("program", JAX_PROGRAMS.values(), ids=JAX_PROGRAMS.keys())
+def test_pair_class_created_during_jax_registration_is_a_pytree(program: str) -> None:
     pytest.importorskip("jax")
-    subprocess.run([sys.executable, "-c", JAX_REGISTRATION], check=True)  # noqa: S603
+    _run_program(JAX_PREAMBLE + textwrap.dedent(program))

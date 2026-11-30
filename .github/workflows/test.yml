@@ -173,6 +173,7 @@ jobs:
           SYNC_ARGS: ${{ matrix.sync }}
       - run: uv run --no-sync pytest tests/runtime README.md docs -n auto --dist=loadfile
         env:
+          PYTHON_GIL: ${{ matrix.python == '3.14t' && '0' || '' }}
           QUANTYPE_TEST_TIER: full
 
   tiers:

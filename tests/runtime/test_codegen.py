@@ -323,6 +323,62 @@ def test_generated_runtime(generated_project: Path, case: str) -> None:
     )
 
 
+def test_builtin_product_does_not_wait_for_an_application_table(
+    generated_project: Path,
+) -> None:
+    _run(
+        generated_project,
+        sys.executable,
+        "-c",
+        """\
+import importlib
+import sys
+from concurrent.futures import ThreadPoolExecutor
+from importlib.machinery import PathFinder
+from threading import Event
+
+import labquantities
+from quantype import Length, Time, u
+
+loading = Event()
+builtin_finished = Event()
+
+
+class ApplicationProducts:
+    def find_spec(self, fullname, path=None, target=None):
+        if fullname != "labquantities.products":
+            return None
+        spec = PathFinder.find_spec(fullname, path)
+        execute = spec.loader.exec_module
+
+        def pause(module):
+            loading.set()
+            assert builtin_finished.wait(5), "blocked on an unrelated table"
+            execute(module)
+
+        spec.loader.exec_module = pause
+        return spec
+
+
+left = Length.from_magnitude(2.0, u.nm)
+right = Time.from_magnitude(3.0, u.fs)
+sys.meta_path.insert(0, ApplicationProducts())
+with ThreadPoolExecutor(max_workers=1) as pool:
+    application = pool.submit(importlib.import_module, "labquantities.products")
+    try:
+        assert loading.wait(5)
+        assert type(left * right).__name__ == "LengthTime"
+    finally:
+        builtin_finished.set()
+    products = application.result(timeout=5)
+
+lab_left = labquantities.Length.from_magnitude(2.0, labquantities.u.nm)
+lab_right = labquantities.Time.from_magnitude(3.0, labquantities.u.fs)
+assert type(lab_left * lab_right) is products.LengthTime
+""",
+    )
+
+
 @pytest.mark.parametrize("backend", ["jax", "torch"])
 def test_generated_backend(generated_project: Path, backend: str) -> None:
     if importlib.util.find_spec(backend) is None:
