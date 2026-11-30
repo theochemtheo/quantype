@@ -154,8 +154,8 @@ def test_system_named_ignores_custom_systems() -> None:
 
 
 def test_system_named_needs_a_string() -> None:
-    with pytest.raises(TypeError, match="name is a string"):
-        system_named(cast("Any", SI))
+    with pytest.raises(TypeError, match="Unit system names are strings; received int"):
+        system_named(cast("Any", 3))
 
 
 def test_unit_for_accepts_classes_names_and_kinds() -> None:

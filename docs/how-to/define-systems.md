@@ -121,7 +121,9 @@ np.testing.assert_allclose(
 Saved data records units, not the source system. An archive written in Gromacs
 units can therefore be read into Atomistic, SI, or another system. Renaming the
 Python class has no effect on saved data, but changing `name=` changes its
-system-qualified unit identifiers. For full format and backend-boundary
+system-qualified unit identifiers. To choose a system from a name in a file or
+on a command line, use [`system_named`](../reference/systems.md#systems-by-name)
+for the built-in systems, and pass a custom system's class. For full format and backend-boundary
 contracts, see [serialize quantities](serialize.md) and
 [validate data](validate-data.md).
 

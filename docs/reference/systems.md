@@ -62,9 +62,11 @@ with pytest.raises(ValueError, match="choose one of atomistic, ase"):
     system_named("gromacs")
 ```
 
-An unknown name raises `ValueError` listing the built-in names, and so does
-`"none"`, `NoSystem`'s name, because `NoSystem` isn't a unit system. Custom
-systems aren't looked up; pass the class.
+An unknown name raises `ValueError` listing the built-in names. So does
+`"none"`, the name of `NoSystem`, which marks quantities without a unit system.
+A name that is not a string raises `TypeError`. Only the built-in systems match,
+so pass a custom system's class. Unit names, as in `Length.unit_named("nm")`,
+are case-sensitive; system names ignore case.
 
 ### Atomistic and ASE
 
