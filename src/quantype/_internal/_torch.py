@@ -4,6 +4,8 @@
 # pyright: reportPrivateUsage=false
 # ruff: noqa: SLF001
 
+__lazy_modules__ = ["torch"]
+
 from collections.abc import Sequence
 from typing import Any
 

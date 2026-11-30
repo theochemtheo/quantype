@@ -7,6 +7,8 @@ import its quantities consistently rather than mixing them with quantype's.
 
 from __future__ import annotations
 
+__lazy_modules__ = ["shutil", "subprocess", "tempfile"]
+
 import keyword
 import shutil
 import subprocess
