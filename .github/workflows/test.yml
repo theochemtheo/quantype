@@ -151,6 +151,8 @@ jobs:
             cache-suffix: all-extras
           - python: "3.13"
             cache-suffix: all-extras-3.13
+          - python: "3.14t"
+            cache-suffix: all-extras-3.14t
     env:
       # An environment variable, unlike --python, reaches the `uv run` inside
       # `just test`; otherwise .python-version's 3.12 replaces the environment.

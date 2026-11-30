@@ -1548,9 +1548,12 @@ def _constant(name: str, semantic: Semantic, reference: float) -> Constant[Any]:
     """A constant of its kind's or product's class, or the structural base class."""
     cls = _CONSTANT_CLASSES.get(semantic)
     if cls is None and isinstance(semantic, Expression):
-        from quantype._internal._products import constant_class_for
+        from quantype._internal._products import CREATION_LOCK, constant_class_for
 
-        cls = cast("type[Constant[Any]] | None", constant_class_for(semantic))
+        with CREATION_LOCK:
+            cls = _CONSTANT_CLASSES.get(semantic) or cast(
+                "type[Constant[Any]] | None", constant_class_for(semantic)
+            )
     return (cls or Constant)(name, semantic, reference)
 
 

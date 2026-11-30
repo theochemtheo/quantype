@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import threading
 from dataclasses import dataclass
 from functools import cache
 from typing import TYPE_CHECKING, Any, ClassVar, NoReturn, cast, override
@@ -156,16 +157,31 @@ _UNIT_LOOKUPS: dict[Kind, Callable[[str], Unit[Any]]] = {}
 _CATALOGUE_UNITS: dict[Kind, tuple[Unit[Any], ...]] = {}
 
 
-@cache
+_builtin: dict[str, Unit[Any]] | None = None
+# functools.cache lets two threads both build on a first miss, and units are
+# compared by identity, so the catalogue is built once under a lock.
+_BUILTIN_LOCK = threading.Lock()
+
+
 def _builtin_units() -> dict[str, Unit[Any]]:
+    return _builtin if _builtin is not None else _build_builtin_units()
+
+
+def _build_builtin_units() -> dict[str, Unit[Any]]:
+    global _builtin  # noqa: PLW0603 -- published once, after it is complete
     from quantype._internal._registry import unit_specs
 
-    units: dict[str, Unit[Any]] = {}
-    for name, spec in unit_specs().items():
-        unit: Unit[Any] = Unit(name, spec.kind, spec.scale, spec.offset, spec.symbol)
-        for identifier in (name, *spec.aliases):
-            units[identifier] = unit
-    return units
+    with _BUILTIN_LOCK:
+        if _builtin is None:
+            units: dict[str, Unit[Any]] = {}
+            for name, spec in unit_specs().items():
+                unit: Unit[Any] = Unit(
+                    name, spec.kind, spec.scale, spec.offset, spec.symbol
+                )
+                for identifier in (name, *spec.aliases):
+                    units[identifier] = unit
+            _builtin = units
+        return _builtin
 
 
 def get_unit(name: str, *, kind: Semantic | None = None) -> Unit[Any]:

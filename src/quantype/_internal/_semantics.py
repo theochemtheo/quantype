@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import threading
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Literal, override
 
@@ -131,6 +132,9 @@ PAIR_CLASSES: dict[Expression, tuple[str, str]] = {}
 # A named kind times or over a pair, from either side, when that is named.
 ENTRIES: dict[tuple[str, Semantic, Semantic], Kind] = {}
 _LOADERS: list[Callable[[], object]] = []
+# Reentrant: a table's import can ask for a product in the loading thread.
+_LOADING_LOCK = threading.RLock()
+_loading = 0
 
 
 def defer_table(loader: Callable[[], object]) -> None:
@@ -139,8 +143,18 @@ def defer_table(loader: Callable[[], object]) -> None:
 
 
 def _load_tables() -> None:
-    while _LOADERS:
-        _LOADERS.pop()()
+    # A thread that finds no loader left while another runs one waits for it,
+    # or it would miss the pairs that loader is still registering.
+    global _loading  # noqa: PLW0603 -- counts loads in progress across threads
+    if not _LOADERS and not _loading:
+        return
+    with _LOADING_LOCK:
+        while _LOADERS:
+            _loading += 1
+            try:
+                _LOADERS.pop()()
+            finally:
+                _loading -= 1
 
 
 def product(

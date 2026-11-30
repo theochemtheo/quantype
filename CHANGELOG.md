@@ -43,6 +43,17 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   backend requirements, and temporary filesystem isolation.
 - CI requires strict documentation, generated-reference, internal-link, and
   agent-export checks even for code-only changes.
+- CI runs the test suite on free-threaded Python 3.14t, and the package
+  declares free-threading support as beta.
+
+### Fixed
+
+- Threads that used quantype for the first time at once could disagree. A
+  product such as `Length * Time` could come back as a plain `Quantity` in
+  some threads while the product table was still loading, the built-in units
+  could be built twice so that `get_unit("nanometer")` returned different
+  objects, and a constant such as `constants.hbar` could be created twice.
+  This happened with the GIL as well as on free-threaded Python.
 
 ## [0.4.0] - 2026-11-13
 

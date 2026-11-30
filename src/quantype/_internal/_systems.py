@@ -231,7 +231,8 @@ class UnitSystem(_System):
             )
         unit = derived.get(semantic)
         if unit is None:
-            unit = derived[semantic] = _derive(cls, semantic)
+            # Threads deriving at once agree on the first unit stored.
+            unit = derived.setdefault(semantic, _derive(cls, semantic))
         return unit
 
     @classmethod

@@ -111,5 +111,5 @@ def __getattr__(name: str) -> Constant[Any]:
         raise AttributeError(name)
     kind, value = definition
     constant = _constant(name, kind(), float(value(codata.values())))
-    globals()[name] = constant
-    return constant
+    # Threads reading a constant for the first time get the one stored first.
+    return globals().setdefault(name, constant)
