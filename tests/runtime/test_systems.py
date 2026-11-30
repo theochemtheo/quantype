@@ -130,7 +130,10 @@ def test_system_named_finds_each_builtin(system: type[UnitSystem]) -> None:
     assert system_named(system.name.upper()) is system
 
 
-@pytest.mark.parametrize("name", ["none", "None", "gromacs", "", "s i"])
+@pytest.mark.parametrize(
+    "name",
+    ["none", "None", "gromacs", "", "s i", " si", "si\n", "\uff33\uff29", "\u017fi"],
+)
 def test_system_named_refuses_other_names_and_lists_the_builtins(name: str) -> None:
     with pytest.raises(ValueError, match=re.escape(repr(name))) as raised:
         system_named(name)
