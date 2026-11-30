@@ -8,7 +8,8 @@ a brief definition on hover; follow the link for context. The
 
 A declared physical meaning, such as `Length`, `Pressure`, or `EnergyDensity`.
 Kinds are nominal: having the same dimensions does not make two kinds
-interchangeable. See [nominal meanings](physical-model.md#kinds-are-nominal-meanings).
+interchangeable. See
+[nominal meanings](physical-model.md#kinds-are-nominal-meanings).
 
 ## Dimensions
 
@@ -56,8 +57,9 @@ Adding two absolute temperatures is undefined in this API. See
 
 A physical result whose declared factor structure is retained rather than
 replaced by a named kind. Examples include `LengthTime` and more general
-`Quantity[Mul[...], ...]` types. Equal dimensions do not supply a missing relation.
-See [declared relations and structural products](physical-model.md#declared-relations-and-structural-products).
+`Quantity[Mul[...], ...]` types. Equal dimensions do not supply a missing
+relation. See
+[declared relations and structural products](physical-model.md#declared-relations-and-structural-products).
 
 ## Validation boundary
 

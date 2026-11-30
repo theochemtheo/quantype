@@ -84,6 +84,22 @@ files = "\\.toml$"
 stages = ["pre-commit"]
 
 [[repos.hooks]]
+id = "rumdl-fmt"
+name = "rumdl fmt"
+language = "system"
+entry = "uv run rumdl fmt"
+files = "\\.md$"
+stages = ["pre-commit"]
+
+[[repos.hooks]]
+id = "rumdl-check"
+name = "rumdl check"
+language = "system"
+entry = "uv run rumdl check"
+files = "\\.md$"
+stages = ["pre-commit"]
+
+[[repos.hooks]]
 id = "zizmor"
 name = "zizmor"
 language = "system"

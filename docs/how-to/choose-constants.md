@@ -61,19 +61,19 @@ assert codata.values("2014").boltzmann_constant != 1.380649e-23
 ```
 
 `ase.units` uses CODATA 2014. Choose `QUANTYPE_CODATA=2014` to match ASE's
-values; the 2014 and 2022 ASE time units differ by about 5 parts in 10⁹.
-LAMMPS instead uses older constants rounded to roughly seven digits, so its
-derived temperatures can still differ in the seventh significant figure.
-See the [built-in system reference](../reference/systems.md#lammps-metal-and-real).
-NPZ archives record the CODATA edition used when written; see
+values; the 2014 and 2022 ASE time units differ by about 5 parts in 10⁹. LAMMPS
+instead uses older constants rounded to roughly seven digits, so its derived
+temperatures can still differ in the seventh significant figure. See the
+[built-in system reference](../reference/systems.md#lammps-metal-and-real). NPZ
+archives record the CODATA edition used when written; see
 [serialization](serialize.md).
 
 ## Let a constant adopt your quantity's system
 
 Do not manually convert a physical constant into an array's raw units. A
 constant has no system of its own; arithmetic adopts the quantity's system and
-storage, including NumPy, JAX, or Torch storage. The same formula therefore works
-for SI, a simulator system, or no system.
+storage, including NumPy, JAX, or Torch storage. The same formula therefore
+works for SI, a simulator system, or no system.
 
 ```python
 from typing import assert_type

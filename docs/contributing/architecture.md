@@ -2,7 +2,8 @@
 
 Where each concern lives, which files are generated, and which tests cover them.
 Paths are relative to the repository root. The reasons behind the structure are
-in [decisions](https://github.com/theochemtheo/quantype/tree/main/docs/decisions).
+in
+[decisions](https://github.com/theochemtheo/quantype/tree/main/docs/decisions).
 
 | Concern | Authoritative source | Relevant checks |
 | --- | --- | --- |
@@ -34,15 +35,16 @@ given.
 For the built-in package, `scripts/generate.py` uses `builtin_catalogue()` and
 the public generator. The renderer owns `kinds.py`, `_generated.py`,
 `_generated.pyi`, `units.py`, `units.pyi`, `numpy.py`, `numpy.pyi`,
-`products.py`, `products.pyi`, `ujax.pyi`, `utorch.pyi`, the `_products/`
-and `_constants/` stub folders, and `_kinds/`, which holds each named kind's
-stub and a runtime module that re-exports its class, removing modules there
-that it no longer renders. Inspect `render(...)` for the current output set. Handwritten
+`products.py`, `products.pyi`, `ujax.pyi`, `utorch.pyi`, the `_products/` and
+`_constants/` stub folders, and `_kinds/`, which holds each named kind's stub
+and a runtime module that re-exports its class, removing modules there that it
+no longer renders. Inspect `render(...)` for the current output set. Handwritten
 `core.pyi`, `constants.pyi` and `_internal/_unit.pyi` must be maintained
 alongside their implementations. `scripts/generate_codata.py` and
 `scripts/generate_docs.py` produce `_internal/_codata.py` and
-`docs/reference/catalogue.md`. `.gitattributes` marks these outputs `linguist-generated`,
-and `test_codegen.py` fails until a new output has a matching line.
+`docs/reference/catalogue.md`. `.gitattributes` marks these outputs
+`linguist-generated`, and `test_codegen.py` fails until a new output has a
+matching line.
 
 Adding a built-in quantity may also require a handwritten top-level export in
 `src/quantype/__init__.py`. Generation does not update that file for the

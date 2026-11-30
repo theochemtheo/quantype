@@ -79,11 +79,12 @@ assert_type(pressure * length, SurfaceTension[float])
 assert_type(qnp.sqrt(length * length), Length[float])
 ```
 
-A generated `labquantities.Length` is nominally different from `quantype.Length`;
-do not mix imports. The built-in operators are unchanged. Structural results
-use the generated package's own `Quantity` subclass, so use it for structural
-annotations. It is still a subclass of `quantype.core.Quantity`; reciprocals
-retain the generated catalogue's `DimensionlessKind`.
+A generated `labquantities.Length` is nominally different from
+`quantype.Length`; do not mix imports. The built-in operators are unchanged.
+Structural results use the generated package's own `Quantity` subclass, so use
+it for structural annotations. It is still a subclass of
+`quantype.core.Quantity`; reciprocals retain the generated catalogue's
+`DimensionlessKind`.
 
 The package's `products` module includes an unnamed product class for every
 pair of its kinds, such as `LengthTime` or `SurfaceTensionPerTime`. Generation
@@ -93,13 +94,13 @@ bindings, such as `Unit`, `np`, typing imports, `u`, kind markers such as
 
 ## Maintain generated files
 
-Public generation entry points are:
+The public generation entry points are in `quantype.codegen`:
 
-- `quantype.codegen.generate(catalogue, output, *, package="quantype", check=False)
-  -> list[str]`: returns changed filenames; with `check=True`, returns stale
+- `generate(catalogue, output, *, package="quantype", check=False)` returns the
+  changed filenames as a `list[str]`; with `check=True`, it returns stale
   filenames without writing. Both modes require Ruff on `PATH`.
-- `quantype.codegen.render(catalogue, *, package="quantype") -> dict[str, str]`:
-  returns source strings without running tools or writing files.
+- `render(catalogue, *, package="quantype") -> dict[str, str]` returns source
+  strings without running tools or writing files.
 
 The generator owns `_products/`, `_constants/`, `_kinds/`, and
 `_generated.pyi`, including removal of obsolete modules in its private folders.
@@ -123,7 +124,8 @@ named catalogue unit exists, the unit has a system-qualified identifier such as
 
 Import `numpy`, `ujax`, and `utorch` from your generated package too. Install
 the corresponding backend extra to use an adapter. The tasks in
-[JAX differentiation](autodiff-jax.md) and [Torch differentiation](autodiff-torch.md)
-apply with those generated imports; generated JAX adapters register their own
-nominal classes as pytrees. Refer to [type annotations](../reference/type-annotations.md)
-for the boundary between runtime discovery and static contracts.
+[JAX differentiation](autodiff-jax.md) and
+[Torch differentiation](autodiff-torch.md) apply with those generated imports;
+generated JAX adapters register their own nominal classes as pytrees. Refer to
+[type annotations](../reference/type-annotations.md) for the boundary between
+runtime discovery and static contracts.

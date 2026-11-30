@@ -4,16 +4,17 @@ Public imports come from `quantype.systems`: `UnitSystem`, `NoSystem`,
 `AnySystem`, `Atomistic`, `ASE`, `Metal`, `Real`, `SI`, `CGS`, `Atomic`,
 `BUILTIN_SYSTEMS`, `system_named`, `RangeIssue`, and `StorageRangeWarning`.
 
-A [unit system](../explanation/glossary.md#unit-system "A convention fixing the units of raw stored numbers.")
-fixes the units of raw numbers. It is the second quantity type parameter, as
-in `Length[float, SI]`, and is always used as a class, never an instance. The
+A
+[unit system](../explanation/glossary.md#unit-system "A convention fixing the units of raw stored numbers.")
+fixes the units of raw numbers. It is the second quantity type parameter, as in
+`Length[float, SI]`, and is always used as a class, never an instance. The
 [physical model](../explanation/physical-model.md#unit-systems-opt-into-raw-numbers)
 explains when this boundary is useful. The
 [quantity conversion API](quantities.md#conversion-and-numerical-access) owns
 `.value` and `.to_system` signatures; the
 [construction API](quantities.md#construction-and-storage) defines constructors
-and `from_value`. [Define systems](../how-to/define-systems.md) gives task-oriented
-examples.
+and `from_value`. [Define systems](../how-to/define-systems.md) gives
+task-oriented examples.
 
 ## Built-in systems
 
@@ -85,9 +86,9 @@ density in g/cm³.
 
 !!! warning "Raw arithmetic omits override factors"
 
-    In `Atomistic`, `0.5 * m * v**2` includes the factor
-    1 Da Å²/fs² ≈ 103.6 eV. Multiplying the stored raw numbers alone would be wrong.
-    Use quantity arithmetic to include each kind's coherence factor.
+    In `Atomistic`, `0.5 * m * v**2` includes the factor 1 Da Å²/fs² ≈ 103.6 eV.
+    Multiplying the stored raw numbers alone would be wrong. Use quantity
+    arithmetic to include each kind's coherence factor.
 
 `ASE` derives time to keep mass coherent instead. Its time unit is
 `u.ase_time`, Å √(amu/eV), about 10.18 fs. Velocities use `u.ase_velocity`,
@@ -118,7 +119,8 @@ assert velocities.magnitude(u.angstrom_per_fs)[0, 0] == pytest.approx(0.0491135)
 
 `ase.units` uses CODATA 2014, while Quantype defaults to 2022. Their
 `u.ase_time` values differ by about 5 parts in 10⁹. Set `QUANTYPE_CODATA=2014`
-before using a unit to match ASE's values; see [choose constants](../how-to/choose-constants.md).
+before using a unit to match ASE's values; see
+[choose constants](../how-to/choose-constants.md).
 
 ### LAMMPS Metal and Real
 
@@ -194,12 +196,13 @@ kelvin scale.
 !!! warning "Adoption stops at function and validation boundaries"
 
     Function parameters do not adopt. A parameter typed `Length[float, SI]`
-    accepts only SI quantities; `Length[float]` accepts only quantities without a
-    system. [Pydantic fields and `TypeAdapter`](serialization.md#pydantic-schemas-and-target-storage)
+    accepts only SI quantities; `Length[float]` accepts only quantities without
+    a system.
+    [Pydantic fields and `TypeAdapter`](serialization.md#pydantic-schemas-and-target-storage)
     enforce that boundary at runtime too, with errors naming `.to_system(...)`.
-    The `quantype.numpy` functions taking a list, such as `concatenate`, adopt at
-    runtime, but static checkers require that list to be in one system. Convert it
-    first. See [validation](../how-to/validate-data.md) and
+    The `quantype.numpy` functions taking a list, such as `concatenate`, adopt
+    at runtime, but static checkers require that list to be in one system.
+    Convert it first. See [validation](../how-to/validate-data.md) and
     [numerical dispatch](numerical-operations.md#runtime-dispatch-versus-static-support).
 
 ## UnitSystem definition contract
@@ -250,12 +253,12 @@ System.unit_for(kind) -> Unit
 System.units -> tuple[Unit, ...]
 ```
 
-`unit_for` accepts a named quantity class, its semantic kind, or a built-in
-kind name such as `"Pressure"`. Structural expressions have no named system
-unit and raise `TypeError`. A built-in system's unit for a built-in kind is
-always a named catalogue unit, for example `SI.unit_for(Pressure) is u.pascal`.
-For custom systems, a matching catalogue unit is reused; otherwise the result
-has a system-qualified identifier such as `gromacs:Force` and symbol `kJ/mol/nm`.
+`unit_for` accepts a named quantity class, its semantic kind, or a built-in kind
+name such as `"Pressure"`. Structural expressions have no named system unit and
+raise `TypeError`. A built-in system's unit for a built-in kind is always a
+named catalogue unit, for example `SI.unit_for(Pressure) is u.pascal`. For
+custom systems, a matching catalogue unit is reused; otherwise the result has a
+system-qualified identifier such as `gromacs:Force` and symbol `kJ/mol/nm`.
 These units appear in `repr` and serialized data when no display unit is set.
 
 Systems derive units from axes rather than a closed list of kinds. A new
@@ -323,7 +326,8 @@ for issue in issues:
     `StorageRangeWarning` is a separate warning about actual converted values,
     emitted for float16/float32 NumPy construction and `.to_system` when values
     overflow or become subnormal. JAX and Torch traces are not checked.
-    `check_range` only checks representative magnitudes, not your particular data.
+    `check_range` only checks representative magnitudes, not your particular
+    data.
 
 ## Write system-generic code
 

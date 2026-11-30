@@ -2,11 +2,11 @@
 
 Public imports:
 `from quantype.typing import QuantityType, SupportsToNumpy, quantity_type`.
-`quantity_type` lets annotation-driven readers discover a named
-quantity's [kind](../explanation/glossary.md#kind "A nominal physical meaning, not just a dimension vector.")
-class, storage target, and unit system at runtime. `SupportsToNumpy` lets a
-type checker map a quantity type to its NumPy form. Neither replaces generated
-static overloads or infers physical meaning for a raw model.
+`quantity_type` lets annotation-driven readers discover a named quantity's
+[kind](../explanation/glossary.md#kind "A nominal physical meaning, not just a dimension vector.")
+class, storage target, and unit system at runtime. `SupportsToNumpy` lets a type
+checker map a quantity type to its NumPy form. Neither replaces generated static
+overloads or infers physical meaning for a raw model.
 
 ## quantity_type
 
@@ -105,21 +105,23 @@ use `Quantity[K, V, S]` with `Mul`, `Div`, or `Pow` kind markers.
 
 !!! info "Runtime discovery does not describe static overloads"
 
-    Runtime quantity classes are dynamically supplied; generated `.pyi` files refine
-    named algebra, array operations, and derivative kinds for mypy, Pyright,
-    Pyrefly, and ty without a plugin. Runtime introspection alone is not the static
-    API reference.
+    Runtime quantity classes are dynamically supplied; generated `.pyi` files
+    refine named algebra, array operations, and derivative kinds for mypy,
+    Pyright, Pyrefly, and ty without a plugin. Runtime introspection alone is
+    not the static API reference.
 
 A storage parameter is a conversion target, not merely a label. Integer/list
 bare constructors leave static storage open; use a typed constructor for precise
 storage. Shape inference and arbitrary dtype promotion are outside the static
-contract. [Quantity construction](quantities.md#construction-and-storage) defines
-constructor and conversion contracts;
+contract. [Quantity construction](quantities.md#construction-and-storage)
+defines constructor and conversion contracts;
 [system adoption](systems.md#system-selection-and-adoption) and
 [system-generic code](systems.md#write-system-generic-code) define system
-boundaries; [numerical dispatch](numerical-operations.md#runtime-dispatch-versus-static-support)
+boundaries;
+[numerical dispatch](numerical-operations.md#runtime-dispatch-versus-static-support)
 distinguishes portable typed calls from native runtime dispatch.
 
 A generated application catalogue has its own nominal classes and overloads;
 subclassing or mixing its classes with built-in ones does not extend the
-installed Quantype algebra. See [custom catalogues](../how-to/custom-catalogues.md).
+installed Quantype algebra. See
+[custom catalogues](../how-to/custom-catalogues.md).

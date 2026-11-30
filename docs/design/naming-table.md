@@ -118,11 +118,11 @@ The implementation, installed the same way:
 
 ## Constant product classes
 
-Evidence for
-[ADR-011](../decisions/ADR-011-constant-product-classes.md): each product module gained a constant class with the product's
-entries, and each named constant gained `_cmul_`/`_ctruediv_` members, typed
-power overloads, and a typed reciprocal. Installed the same way on 2026-10-02,
-against the stubs before the change:
+Evidence for [ADR-011](../decisions/ADR-011-constant-product-classes.md): each
+product module gained a constant class with the product's entries, and each
+named constant gained `_cmul_`/`_ctruediv_` members, typed power overloads, and
+a typed reciprocal. Installed the same way on 2026-10-02, against the stubs
+before the change:
 
 | Checker, workload | before | constant classes |
 | --- | --- | --- |

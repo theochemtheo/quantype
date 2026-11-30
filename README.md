@@ -56,8 +56,8 @@ assert_type(Pressure.reinterpret(density), Pressure[float])
 
 A quantity keeps its number in the unit it was given in. A sum converts the
 right operand into the left one's unit, and a product or quotient shows its
-operands' units multiplied out, such as eV/nm. `.magnitude(unit)` gives the number
-in any unit you pass.
+operands' units multiplied out, such as eV/nm. `.magnitude(unit)` gives the
+number in any unit you pass.
 
 Result types come from relations declared in the catalogue. `Force * Length` is
 `Energy`, so `Energy / Force` is `Length` and `Energy / Length` is `Force`. A
@@ -150,8 +150,8 @@ force = -gradient
 The gradient of an `Energy` with respect to a `Length` is a `Force`, under `jit`
 too. Arguments after the first, such as `k`, pass through unchanged. The
 gradient is the positive derivative, so the physical force is `-gradient`.
-[Torch autograd, several inputs, and Hessians](https://github.com/theochemtheo/quantype/blob/main/docs/reference/autodiff.md) work the same
-way.
+[Torch autograd, several inputs, and Hessians](https://github.com/theochemtheo/quantype/blob/main/docs/reference/autodiff.md)
+work the same way.
 
 ## Physical constants
 
@@ -181,10 +181,12 @@ Values are from CODATA 2022, vendored with quantype. CODATA 2014 and 2018 are
 | Thermal | `Temperature`, `TemperatureDifference`, `TemperatureRate`, `Entropy` |
 | Magnetism and counts | `MagneticMoment`, `Magnetization`, `AtomCount`, `ElectronCount`, `ParticleDensity`, `ElectronDensity`, `Dimensionless` |
 
-The [catalogue reference](https://github.com/theochemtheo/quantype/blob/main/docs/reference/catalogue.md) lists every unit, the named
-products and quotients, and each system's units. You can
-[generate your own catalogue](https://github.com/theochemtheo/quantype/blob/main/docs/how-to/custom-catalogues.md) with new kinds,
-relations, and units, or
+The
+[catalogue reference](https://github.com/theochemtheo/quantype/blob/main/docs/reference/catalogue.md)
+lists every unit, the named products and quotients, and each system's units. You
+can
+[generate your own catalogue](https://github.com/theochemtheo/quantype/blob/main/docs/how-to/custom-catalogues.md)
+with new kinds, relations, and units, or
 [define a unit](https://github.com/theochemtheo/quantype/blob/main/docs/how-to/define-units.md)
 for an existing kind without one.
 
@@ -209,5 +211,7 @@ Development documentation tracks `main`, not the latest PyPI release.
 
 ## License
 
-quantype is dual-licensed under the [MIT](https://github.com/theochemtheo/quantype/blob/main/LICENSE-MIT) and
-[Apache 2.0](https://github.com/theochemtheo/quantype/blob/main/LICENSE-APACHE) licenses, at your option.
+quantype is dual-licensed under the
+[MIT](https://github.com/theochemtheo/quantype/blob/main/LICENSE-MIT) and
+[Apache 2.0](https://github.com/theochemtheo/quantype/blob/main/LICENSE-APACHE)
+licenses, at your option.

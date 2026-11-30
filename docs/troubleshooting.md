@@ -73,9 +73,9 @@ assert (meters + atomic.to_system(SI)).magnitude(u.nm) == 2.0
 
 A `NoSystem` literal can adopt an operand's system during arithmetic; a Pydantic
 field does not adopt the system of an existing quantity instance. Choose a
-boundary appropriate to your workflow:
-[system contracts](reference/systems.md), [custom systems](how-to/define-systems.md),
-or [validation](how-to/validate-data.md).
+boundary appropriate to your workflow: [system contracts](reference/systems.md),
+[custom systems](how-to/define-systems.md), or
+[validation](how-to/validate-data.md).
 
 ## Raw .value access without a system
 
@@ -98,9 +98,9 @@ assert length.magnitude(u.nm) == 2.0
 assert length.to_system(SI).value == 2e-9
 ```
 
-`from_value(raw, S)` is the reverse trusted boundary, not a validator: it asserts
-that `raw` is already in `S`'s units. `from_magnitude(raw, unit)` is the same
-boundary without a system: it asserts that `raw` is already in `unit`. See
+`from_value(raw, S)` is the reverse trusted boundary, not a validator: it
+asserts that `raw` is already in `S`'s units. `from_magnitude(raw, unit)` is the
+same boundary without a system: it asserts that `raw` is already in `unit`. See
 [quantities](reference/quantities.md#conversion-and-numerical-access).
 
 ## Unsupported numerical calls
@@ -125,11 +125,12 @@ raw_spectrum = np.fft.fft(positions.magnitude(u.angstrom))
 assert raw_spectrum.shape == (3,)
 ```
 
-The extracted result is plain numerical data. Decide its physical meaning
-before constructing another quantity; complex FFT results are not supported
-real floating quantity storage. For sorting, reshaping, device moves, and other
-unit-invariant storage tasks, use [apply](how-to/arrays.md#apply-a-unit-invariant-operation).
-Do not use `apply` to bypass an unknown physical rule.
+The extracted result is plain numerical data. Decide its physical meaning before
+constructing another quantity; complex FFT results are not supported real
+floating quantity storage. For sorting, reshaping, device moves, and other
+unit-invariant storage tasks, use
+[apply](how-to/arrays.md#apply-a-unit-invariant-operation). Do not use `apply`
+to bypass an unknown physical rule.
 
 ## Unexpected named or structural kinds
 

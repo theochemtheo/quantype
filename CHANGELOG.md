@@ -30,8 +30,9 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `quantype.systems.BUILTIN_SYSTEMS` lists the built-in systems in order.
 - Development documentation site with task-oriented guides, exact API reference,
   search, visible callouts, a linked glossary, Markdown exports, and a curated
-  agent index. Local editorial and production-path previews are available through
-  `just docs-serve` and `just docs-preview`; publication remains separately gated.
+  agent index. Local editorial and production-path previews are available
+  through `just docs-serve` and `just docs-preview`; publication remains
+  separately gated.
 
 ### Changed
 
@@ -45,6 +46,8 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   agent-export checks even for code-only changes.
 - CI runs the test suite on free-threaded Python 3.14t, and the package
   declares free-threading support as beta.
+- CI lints every Markdown file with rumdl, including line wrapping at 80
+  columns.
 
 ### Fixed
 

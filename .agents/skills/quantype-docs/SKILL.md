@@ -5,17 +5,25 @@ description: Author, reorganize, test, and locally review Quantype documentation
 
 # Quantype Documentation
 
-Parent: read [repository guidance](../quantype/SKILL.md). Work from the repository root. The [documentation-site proposal](../../../docs/proposals/documentation-site.md) defines the migration and review gates; it does not authorize a PR or publication.
+Parent: read [repository guidance](../quantype/SKILL.md). Work from the
+repository root. The
+[documentation-site proposal](../../../docs/proposals/documentation-site.md)
+defines the migration and review gates; it does not authorize a PR or
+publication.
 
 Read only the reference needed for the task:
 
-- [Authoring](references/authoring.md): Diátaxis, authoritative pages, generated ownership, and agent-readable content.
-- [Examples](references/examples.md): visible prerequisites, namespace boundaries, backend declarations, skips, and static claims.
-- [Publishing and review](references/publishing.md): commands, development identity, local review gates, exports, and authorization boundaries.
+- [Authoring](references/authoring.md): Diátaxis, authoritative pages, generated
+  ownership, and agent-readable content.
+- [Examples](references/examples.md): visible prerequisites, namespace
+  boundaries, backend declarations, skips, and static claims.
+- [Publishing and review](references/publishing.md): commands, development
+  identity, local review gates, exports, and authorization boundaries.
 
 ## Route domain questions
 
-Keep this skill procedural; do not maintain a second API manual. Consult the domain skill before changing a documented contract:
+Keep this skill procedural; do not maintain a second API manual. Consult the
+domain skill before changing a documented contract:
 
 | Contract | Skill |
 | --- | --- |
@@ -26,4 +34,7 @@ Keep this skill procedural; do not maintain a second API manual. Consult the dom
 | JAX transformations, Torch gradients, derivatives | [autodiff](../quantype-autodiff/SKILL.md) |
 | JSON, Pydantic, NPZ/NPY, custom-unit decoding | [serialization](../quantype-serialization/SKILL.md) |
 
-Preserve existing subject coverage and public API. Before broad content migration, complete the structural review gate. Do not move existing guides merely to fill a planned tree. Report commands actually run and all skips; a partial environment is not full example proof.
+Preserve existing subject coverage and public API. Before broad content
+migration, complete the structural review gate. Do not move existing guides
+merely to fill a planned tree. Report commands actually run and all skips; a
+partial environment is not full example proof.

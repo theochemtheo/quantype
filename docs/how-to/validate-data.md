@@ -137,8 +137,9 @@ for field, value, message in invalid_inputs:
 | Several validated fields | A Pydantic `BaseModel` |
 
 `TypeAdapter` comes from `pydantic`. See
-[constructors](../reference/quantities.md#construction-and-storage) for numerical
-inputs and [wire objects and strings](../reference/serialization.md#json-wire-objects-and-strings)
+[constructors](../reference/quantities.md#construction-and-storage) for
+numerical inputs and
+[wire objects and strings](../reference/serialization.md#json-wire-objects-and-strings)
 for accepted fields, syntax, and errors.
 
 ## Decode into a chosen unit system
@@ -175,7 +176,8 @@ Choose a system at your application's boundary; see
     A custom unit works immediately as an object, but decoding its name needs
     its definition. Pass `context={"units": (bleb,)}` to `TypeAdapter` or
     `BaseModel.model_validate` / `model_validate_json`; no global registration
-    occurs. See the [custom-unit decoding contract](../reference/serialization.md#custom-unit-decoding).
+    occurs. See the
+    [custom-unit decoding contract](../reference/serialization.md#custom-unit-decoding).
 
 For example:
 
@@ -195,6 +197,7 @@ assert isclose(restored.magnitude(bleb), 1.0)
 assert restored.dtype == np.float64
 ```
 
-See [define units](define-units.md) and [temperatures](temperatures.md) for affine
-unit definitions. To save a validated configuration or array, continue with
+See [define units](define-units.md) and [temperatures](temperatures.md) for
+affine unit definitions. To save a validated configuration or array, continue
+with
 [persistence](serialize.md).

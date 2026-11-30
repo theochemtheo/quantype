@@ -1,8 +1,8 @@
 # Testing quantities
 
-Public import: `from quantype.testing import assert_allclose`.
-This NumPy-based assertion compares physical quantities, not plain numerical
-inputs. For task-oriented examples, see [test quantities](../how-to/test-quantities.md).
+Public import: `from quantype.testing import assert_allclose`. This NumPy-based
+assertion compares physical quantities, not plain numerical inputs. For
+task-oriented examples, see [test quantities](../how-to/test-quantities.md).
 
 ## assert_allclose
 
@@ -25,9 +25,10 @@ explicitly with [`.to_system`](quantities.md#to_system) when necessary.
 
 After adoption and unit alignment, the assertion delegates to
 `numpy.testing.assert_allclose`. For finite values, its tolerance is
-`abs(actual - desired) <= atol + rtol * abs(desired)`. NumPy's shape/broadcasting
-rules apply, including scalar comparisons against arrays. `equal_nan=True`
-allows NaNs at matching positions. The function returns `None` on success.
+`abs(actual - desired) <= atol + rtol * abs(desired)`. NumPy's
+shape/broadcasting rules apply, including scalar comparisons against arrays.
+`equal_nan=True` allows NaNs at matching positions. The function returns `None`
+on success.
 
 ### Tolerances and compared units
 

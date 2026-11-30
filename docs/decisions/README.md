@@ -9,8 +9,9 @@ choice, and its consequences. A record's folder is its status.
 | `decisions/` | accepted |
 | [`superseded/`](https://github.com/theochemtheo/quantype/tree/main/docs/decisions/superseded) | replaced by a later decision |
 
-1. Copy [`_adr_template.md`](https://github.com/theochemtheo/quantype/blob/main/docs/decisions/_adr_template.md) to
-   `docs/proposals/<short-slug>.md` and write the proposal.
+1. Copy
+    [`_adr_template.md`](https://github.com/theochemtheo/quantype/blob/main/docs/decisions/_adr_template.md)
+    to `docs/proposals/<short-slug>.md` and write the proposal.
 2. When it is accepted, give it the next number and move it here as
    `ADR-NNN-<short-slug>.md`.
 3. When a later decision replaces it, move it to `superseded/`, keeping its

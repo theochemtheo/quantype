@@ -10,10 +10,10 @@ Optional numerical storage requires its own backend extra. See
 
 !!! warning "Value interchange is not a model checkpoint"
 
-    Only values are serialized: graphs, devices, and model state are not preserved.
-    Torch tensors are detached and transferred to CPU at this host boundary.
-    Unsupported host dtypes, such as Torch bfloat16, raise `TypeError` rather than
-    silently approximating.
+    Only values are serialized: graphs, devices, and model state are not
+    preserved. Torch tensors are detached and transferred to CPU at this host
+    boundary. Unsupported host dtypes, such as Torch bfloat16, raise `TypeError`
+    rather than silently approximating.
 
 Serialization requires a **named** semantic kind;
 [structural products](../explanation/glossary.md#structural-product "A quantity whose physical meaning retains a product expression rather than a named kind.")
@@ -30,9 +30,9 @@ are not bit-exact snapshots.
 otherwise the quantity's presentation unit (which defaults to its system's unit
 when bound). Wrong-kind units raise `ValueError`; a non-unit argument raises
 `TypeError`. Unnamed kinds or absence of a writable unit raise `ValueError`.
-Unit identifiers use names, not ambiguous
-symbols: a composed `eV/nm` writes `electron_volt/nanometer`. Custom-system units
-can use identifiers such as `gromacs:Force`.
+Unit identifiers use names, not ambiguous symbols: a composed `eV/nm` writes
+`electron_volt/nanometer`. Custom-system units can use identifiers such as
+`gromacs:Force`.
 
 ## JSON wire objects and strings
 
@@ -50,12 +50,12 @@ A written quantity has exactly these fields:
 - `unit` is a string identifier compatible with that nominal kind. Unknown
   identifiers or wrong-kind units fail. Extra object fields are rejected.
 
-`Length.parse(data, *, units=())` accepts a scalar string such as `"5 angstrom"`,
-a wire object, or an existing quantity of the same kind and **exact system**.
-Names, aliases, and printed symbols parse, including `"25 °C"` and
-`"1 eV/Å^2"`. A number without a unit fails except for `Dimensionless`, whose
-bare scalar strings are accepted. Decoded wire data becomes Python `float` or
-a float64 NumPy array; a scalar or zero-dimensional wire magnitude parses as
+`Length.parse(data, *, units=())` accepts a scalar string such as
+`"5 angstrom"`, a wire object, or an existing quantity of the same kind and
+**exact system**. Names, aliases, and printed symbols parse, including `"25 °C"`
+and `"1 eV/Å^2"`. A number without a unit fails except for `Dimensionless`,
+whose bare scalar strings are accepted. Decoded wire data becomes Python `float`
+or a float64 NumPy array; a scalar or zero-dimensional wire magnitude parses as
 `float`. Existing quantities must have Python `float` or NumPy array storage;
 NumPy arrays of other dtypes, including float32, are normalized to float64.
 Other storage, such as JAX/Torch tensors or NumPy float32 scalars, raises
@@ -84,11 +84,12 @@ storage annotation.
 
 !!! warning "Fields do not adopt a quantity's system"
 
-    At this [validation boundary](../explanation/glossary.md#validation-boundary "An entry point that checks external data and converts it into a declared quantity target."),
+    At this
+    [validation boundary](../explanation/glossary.md#validation-boundary "An entry point that checks external data and converts it into a declared quantity target."),
     existing quantity instances must already have the field's system; validators
     do not adopt one or implicitly bridge systems. Convert with
-    [`.to_system(S)`](quantities.md#conversion-and-numerical-access) first, or provide
-    wire data that can decode into the field's system.
+    [`.to_system(S)`](quantities.md#conversion-and-numerical-access) first, or
+    provide wire data that can decode into the field's system.
 
 `model_dump()` keeps quantity objects; `model_dump(mode="json")`,
 `model_dump_json()`, and a type adapter's JSON writer emit wire objects.
@@ -115,11 +116,12 @@ lookup prefers definitions of the requested kind. See
 
 - `save_npz(path: str | Path, *, record_backend=False, **quantities) -> None`
   writes numerical arrays in each quantity's display unit and metadata.
-- `load_npz(path: str | Path, name: str, target: type[Q], *, units=(), dtype=None)
-  -> Q` reads one entry, converting to an explicit parameterized target such as
-  `Length[npt.NDArray[np.float64], SI]`. A bare kind target raises `TypeError`.
-  NumPy dtype annotations govern dtype; conflicting `dtype=` fails. JAX/Torch
-  targets use `dtype=` when an explicit dtype is required.
+- `load_npz(path, name: str, target: type[Q], *, units=(), dtype=None) -> Q`
+  reads one entry from `path`, a `str` or `Path`, converting to an explicit
+  parameterized target such as `Length[npt.NDArray[np.float64], SI]`. A bare
+  kind target raises `TypeError`. NumPy dtype annotations govern dtype;
+  conflicting `dtype=` fails. JAX/Torch targets use `dtype=` when an explicit
+  dtype is required.
 
 NPZ uses `allow_pickle=False`. The `metadata` array holds a JSON string:
 
@@ -139,12 +141,13 @@ NPZ uses `allow_pickle=False`. The `metadata` array holds a JSON string:
 ```
 
 `version` must be integer `1`. `quantities` maps names to objects whose required
-fields `kind`, `unit`, `array` are strings; optional `source_backend` is a string.
-`codata` is optional string provenance for the unit definitions' CODATA edition.
-Other top-level or entry fields, invalid metadata, missing entries/arrays,
-wrong kinds/units, and object, boolean, complex, or nonnumerical arrays fail.
-`source_backend` is provenance, never an instruction to import or restore that
-backend. A Torch archive can load into NumPy with no Torch installed.
+fields `kind`, `unit`, `array` are strings; optional `source_backend` is a
+string. `codata` is optional string provenance for the unit definitions' CODATA
+edition. Other top-level or entry fields, invalid metadata, missing
+entries/arrays, wrong kinds/units, and object, boolean, complex, or nonnumerical
+arrays fail. `source_backend` is provenance, never an instruction to import or
+restore that backend. A Torch archive can load into NumPy with no Torch
+installed.
 
 Dtype and shape, including zero-dimensional and empty arrays, are retained
 subject to the requested target storage and unit conversion. No dtype is
@@ -152,7 +155,7 @@ silently substituted when the requested backend cannot provide it.
 
 ## NPY boundary
 
-NPY contains numbers only, with no kind, unit, system, or CODATA metadata.
-Save `q.magnitude(unit)` using `np.save(..., allow_pickle=False)` and reconstruct
+NPY contains numbers only, with no kind, unit, system, or CODATA metadata. Save
+`q.magnitude(unit)` using `np.save(..., allow_pickle=False)` and reconstruct
 from `np.load(..., allow_pickle=False)` plus an external unit agreement. See
 [the NPY workflow](../how-to/serialize.md#use-npy-with-an-explicit-unit-agreement).

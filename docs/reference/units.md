@@ -5,7 +5,8 @@ quantity classes whose units you need. The [catalogue](catalogue.md) lists
 built-in kinds, unit names, aliases, and relations. This page specifies units
 and their presentation; [quantities](quantities.md) is authoritative for
 construction, storage selection, conversion methods, comparisons, and indexing.
-For the conceptual distinction, see [the physical model](../explanation/physical-model.md).
+For the conceptual distinction, see
+[the physical model](../explanation/physical-model.md).
 
 ## Unit namespaces
 
@@ -97,17 +98,19 @@ The object works immediately for construction, conversion, and serialization;
 nothing is registered globally or added to `u`. Decode its identifier by passing
 the definition explicitly. Duplicate definitions and reuse of built-in
 identifiers are rejected when decoding; passing built-in unit objects in
-`units=` is allowed. Prefer namespaced identifiers such as `my_lab:bleb`.
-A temperature-difference unit needs a separate definition with a
-`TemperatureDifference` reference. Follow [define units](../how-to/define-units.md)
-for an executable round trip, [validation](../how-to/validate-data.md) for
-Pydantic context, and [serialization](../how-to/serialize.md) for typed archives.
-New physical kinds and relations require a [custom catalogue](../how-to/custom-catalogues.md),
-not another unit definition.
+`units=` is allowed. Prefer namespaced identifiers such as `my_lab:bleb`. A
+temperature-difference unit needs a separate definition with a
+`TemperatureDifference` reference. Follow
+[define units](../how-to/define-units.md) for an executable round trip,
+[validation](../how-to/validate-data.md) for Pydantic context, and
+[serialization](../how-to/serialize.md) for typed archives. New physical kinds
+and relations require a [custom catalogue](../how-to/custom-catalogues.md), not
+another unit definition.
 
 ## Display units
 
-The [display unit](../explanation/glossary.md#display-unit "The unit used for presentation and default magnitude extraction.")
+The
+[display unit](../explanation/glossary.md#display-unit "The unit used for presentation and default magnitude extraction.")
 determines `.magnitude()` without an argument, `repr`, `str`, and the default
 unit in serialization.
 
@@ -148,10 +151,10 @@ cancellation does not infer a new nominal physical kind.
 
 When the composed scale matches the result kind's unit in `Atomistic`, `Metal`,
 `Real`, `SI`, `CGS`, or `Atomic`, the result takes that name: `J/m` becomes `N`,
-and `kcal/mol/Å` times `Å` becomes `kcal/mol`. A constant adapts to its operand's
-base units, so `h·c` over `500 nm` displays in eV. Dimensionless results carry
-plain numbers rather than a unit scale: `ns/fs` is `1e6`. Composed symbols parse
-back, for example with `Force.parse("1.5 eV/nm")`.
+and `kcal/mol/Å` times `Å` becomes `kcal/mol`. A constant adapts to its
+operand's base units, so `h·c` over `500 nm` displays in eV. Dimensionless
+results carry plain numbers rather than a unit scale: `ns/fs` is `1e6`. Composed
+symbols parse back, for example with `Force.parse("1.5 eV/nm")`.
 
 `.simplified()` merges units of one dimension into the unit with the largest
 power. Thus `(kcal/mol/Å)·nm` displays as `kcal/mol`, and `Pa·Å` as `J/m^2`.
@@ -198,7 +201,8 @@ convenience, not extra numerical precision.
 
 Conversion factors use the reference basis ångström, eV, fs, kelvin, Bohr
 magneton, atom, electron, and elementary charge. Atom count, electron count, and
-charge are independent [dimensions](../explanation/glossary.md#dimensions "Exponents on the physical base axes, independent of nominal meaning.").
+charge are independent
+[dimensions](../explanation/glossary.md#dimensions "Exponents on the physical base axes, independent of nominal meaning.").
 Mass is derived as energy × time² / length²: its reference unit is eV fs²/Å²,
 not the dalton used for `Atomistic` storage.
 
@@ -207,7 +211,8 @@ display conversions leave the stored dtype unchanged. Lost precision in the
 input cannot be recovered. The backend limits working precision, notably JAX
 without x64; a factor outside its range raises `ValueError`. See
 [quantity construction](quantities.md#construction-and-storage) for constructor
-and copying contracts and [arrays](../how-to/arrays.md) for backend/storage choices.
+and copying contracts and [arrays](../how-to/arrays.md) for backend/storage
+choices.
 
 JAX pytrees and the `ujax` and `utorch` derivative wrappers use reference units
 without a system. Numbers in other storage units are rescaled on entry, outside
@@ -233,16 +238,16 @@ Public import: `from quantype import codata`.
 
 !!! warning "Choose CODATA before using a unit"
 
-    One edition applies to all units, systems, constants, and generated catalogues
-    in a process. It is fixed the first time a unit is used, or `codata.edition()`
-    is called. Choosing a different edition afterward raises `RuntimeError`;
-    unsupported editions raise `ValueError`. Re-selecting the same edition is
-    allowed.
+    One edition applies to all units, systems, constants, and generated
+    catalogues in a process. It is fixed the first time a unit is used, or
+    `codata.edition()` is called. Choosing a different edition afterward raises
+    `RuntimeError`; unsupported editions raise `ValueError`. Re-selecting the
+    same edition is allowed.
 
 The tables are vendored, independent of installed packages. NPZ archives record
 the edition they were written with. Follow
-[choose constants](../how-to/choose-constants.md) to select an edition in a fresh
-process and match ASE or another code.
+[choose constants](../how-to/choose-constants.md) to select an edition in a
+fresh process and match ASE or another code.
 
 ## Physical constants
 
@@ -289,12 +294,12 @@ assert repr(constants.k_B.to_system(SI)) == "Entropy(1.380649e-23 J/K, SI)"
 `constant.magnitude` requires a compatible unit. `to_system(NoSystem)` uses
 reference units. Products, ratios, integer powers, scaling by real scalars, and
 negation preserve physical algebra; noninteger powers raise `TypeError`.
-Products of constants resolve named kinds using the same relations as quantities,
-both at runtime and statically: `(hbar * c) / (1 * u.nm)` is `Energy`, and
-`(1 * u.eV) * (2 / k_B)` is `Temperature`. Electrostatic products such as
-`k_e * q1 * q2 / r` still have structural kinds, even with energy dimensions;
-use `Energy.reinterpret(...)` when that is the intended meaning. See the
-[constants task](../how-to/choose-constants.md) for executable calculations.
+Products of constants resolve named kinds using the same relations as
+quantities, both at runtime and statically: `(hbar * c) / (1 * u.nm)` is
+`Energy`, and `(1 * u.eV) * (2 / k_B)` is `Temperature`. Electrostatic products
+such as `k_e * q1 * q2 / r` still have structural kinds, even with energy
+dimensions; use `Energy.reinterpret(...)` when that is the intended meaning. See
+the [constants task](../how-to/choose-constants.md) for executable calculations.
 
 ## Numerical range
 
@@ -305,8 +310,8 @@ in the square of its unit: a variance of energies supplied in meV is in meV².
 
     Choosing a system chooses the range of stored numbers too. SI underflows
     float32 for ordinary atomistic values: squared meV-scale energies are about
-    2.5e-44 J², so a float32 variance comes out 1.7% wrong. Check the range before
-    selecting low-precision storage.
+    2.5e-44 J², so a float32 variance comes out 1.7% wrong. Check the range
+    before selecting low-precision storage.
 
 The table comes from `System.check_range(dtype)`, which compares typical
 atomistic magnitudes and their squares with the dtype's normal range.

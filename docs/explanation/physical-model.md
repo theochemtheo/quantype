@@ -16,8 +16,9 @@ Every quantity carries three type-level choices:
 | Numerical storage | First parameter of a named quantity | `float`, `npt.NDArray[np.float64]`, `jax.Array` |
 | Unit system | Second parameter | `NoSystem`, `Atomistic`, `ASE`, `SI`, `Metal`, or your own |
 
-A unit such as `u.nm` describes input or display. It is not another kind, storage
-backend, or system parameter. Array shapes are not part of the static type.
+A unit such as `u.nm` describes input or display. It is not another kind,
+storage backend, or system parameter. Array shapes are not part of the static
+type.
 
 ## Kinds are nominal meanings
 
@@ -89,8 +90,9 @@ reductions, and `.to_system` retain the product class.
     If groupings give different meanings, the expression stays structural.
     Consider `force * (length / volume)`. Grouping it as
     `(force * length) / volume` gives `EnergyDensity`, while
-    `force / (volume / length)` gives `Pressure`. Quantype does not pick one based
-    on dimensions; explicit reinterpretation supplies the intended meaning.
+    `force / (volume / length)` gives `Pressure`. Quantype does not pick one
+    based on dimensions; explicit reinterpretation supplies the intended
+    meaning.
 
 An otherwise unnamed expression stays structural too. A product
 `length * time * charge` can have type
@@ -118,17 +120,18 @@ The display unit is separate. `.to(unit)` changes presentation only;
 `.magnitude()` without an argument uses the display unit. This permits a result
 to show as eV/nm while its numerical storage follows another valid scale.
 `.simplified()` chooses simpler presentation without changing the stored data.
-See [display rules](../reference/units.md#display-units) for the exact composition,
-naming, scalar-echo, formatting, and JAX rules.
+See [display rules](../reference/units.md#display-units) for the exact
+composition, naming, scalar-echo, formatting, and JAX rules.
 
 !!! warning "A quantity wrapper does not own a separate array"
 
-    Numerical arrays remain mutable objects even though quantities do not support
-    item assignment or in-place mutation. Construction can hold an existing array
-    without copying it; reading a magnitude in its storage unit can return that
-    same array. [Copy explicitly](../reference/quantities.md#construction-and-storage)
-    when ownership must be separate. Implicit array coercion is rejected:
-    removing physical meaning must be explicit, not an accidental effect of
+    Numerical arrays remain mutable objects even though quantities do not
+    support item assignment or in-place mutation. Construction can hold an
+    existing array without copying it; reading a magnitude in its storage unit
+    can return that same array.
+    [Copy explicitly](../reference/quantities.md#construction-and-storage) when
+    ownership must be separate. Implicit array coercion is rejected: removing
+    physical meaning must be explicit, not an accidental effect of
     `np.asarray(q)`.
 
 ## Unit systems opt into raw numbers
@@ -150,11 +153,11 @@ override includes its fixed coherence factor. Multiplying raw `.value` arrays
 alone would omit that factor.
 
 `.to_system(T)` explicitly bridges storage systems. A `NoSystem` operand adopts
-the system of a bound operand for arithmetic and comparisons. Two distinct
-bound systems cannot be combined; convert one first. Function parameters do
-not adopt: a function annotated for SI quantities does not accept an unbound
-quantity without conversion. Static checkers enforce these boundaries too.
-Use [system-generic functions](../reference/systems.md#write-system-generic-code)
+the system of a bound operand for arithmetic and comparisons. Two distinct bound
+systems cannot be combined; convert one first. Function parameters do not adopt:
+a function annotated for SI quantities does not accept an unbound quantity
+without conversion. Static checkers enforce these boundaries too. Use
+[system-generic functions](../reference/systems.md#write-system-generic-code)
 when a library should preserve its caller's system.
 
 Equality adopts in the same way. A quantity can equal its conversions into
@@ -184,8 +187,9 @@ do not force separate traces. See [JAX](../how-to/autodiff-jax.md) and
 Choosing a system also chooses the numerical range of raw values and their
 squares. SI float32 can underflow for ordinary atomistic data; quantities with
 no system retain their input scale instead. This is a storage tradeoff, not a
-different physical algebra. Consult the [range table](../reference/units.md#numerical-range)
-and backend precision cautions before choosing storage.
+different physical algebra. Consult the
+[range table](../reference/units.md#numerical-range) and backend precision
+cautions before choosing storage.
 
 ## Temperatures are points
 
@@ -204,22 +208,24 @@ conversions, shifts, means, and expected errors.
 ## Static types and runtime support
 
 Runtime checks enforce nominal kinds and unit systems. Generated stubs express
-the same algebra for mypy, Pyright, Pyrefly, and ty without plugins. Storage types
-carry dtype information where the backend supports it, but not array shapes
-or arbitrary dtype-promotion results. Type arguments on constructors request
-real numerical conversion, not merely a label for existing data.
+the same algebra for mypy, Pyright, Pyrefly, and ty without plugins. Storage
+types carry dtype information where the backend supports it, but not array
+shapes or arbitrary dtype-promotion results. Type arguments on constructors
+request real numerical conversion, not merely a label for existing data.
 
 NumPy runtime dispatch supports quantities for operations with unit rules, but
 NumPy's own stubs reject them. Use `quantype.numpy` in checked code. JAX's own
 `jax.numpy` calls cannot see quantities; use the Quantype wrappers there too.
-Unsupported numerical functions fail instead of silently dropping units.
-See [numerical operations](../reference/numerical-operations.md) and
-[arrays](../how-to/arrays.md) for supported calls and explicit backend boundaries.
+Unsupported numerical functions fail instead of silently dropping units. See
+[numerical operations](../reference/numerical-operations.md) and
+[arrays](../how-to/arrays.md) for supported calls and explicit backend
+boundaries.
 
 !!! warning "apply does not check physical invariance"
 
     `q.apply(function)` is suitable only when applying the function to stored
-    numbers preserves the same physical result in every unit, as sorting, slicing,
-    detaching, or moving to a device does. Nothing verifies that mathematical
-    invariance for you. To change backend or deliberately discard physical meaning,
-    use the explicit [quantity boundaries](../reference/quantities.md#conversion-and-numerical-access).
+    numbers preserves the same physical result in every unit, as sorting,
+    slicing, detaching, or moving to a device does. Nothing verifies that
+    mathematical invariance for you. To change backend or deliberately discard
+    physical meaning, use the explicit
+    [quantity boundaries](../reference/quantities.md#conversion-and-numerical-access).

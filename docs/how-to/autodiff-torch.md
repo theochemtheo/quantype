@@ -10,7 +10,8 @@ uv add 'quantype[torch]'
     Source tensors need `requires_grad=True`; constructing a quantity from a
     list does not enable gradients. The examples run on CPU.
 
-See [the autodiff reference](../reference/autodiff.md#torch-api-and-graph-lifetime)
+See
+[the autodiff reference](../reference/autodiff.md#torch-api-and-graph-lifetime)
 for exact signatures, physical derivative kinds, systems, and errors.
 
 ## Differentiate an existing scalar output

@@ -110,8 +110,8 @@ actual content; do not create placeholder pages to fill the tree.
   while retaining the local prerequisites and cautions needed to use an example.
 - Add troubleshooting entries for important existing failure modes, including
   mixed systems, `.value` without a system, and unsupported numerical calls.
-- Keep user-facing explanation separate from ADR history. Do not rewrite accepted
-  decisions merely to make them resemble current user documentation.
+- Keep user-facing explanation separate from ADR history. Do not rewrite
+    accepted decisions merely to make them resemble current user documentation.
 
 ## Implementation phases
 
@@ -160,8 +160,8 @@ Add these repository commands; names below are proposed, not existing:
 
 Site commands install/use the docs group. Example-only checks do not require
 Zensical or force optional backends into an incomplete environment. Document a
-full-backend invocation for `docs-check`; a partial local run must report backend
-skips and cannot serve as the final all-example proof.
+full-backend invocation for `docs-check`; a partial local run must report
+backend skips and cannot serve as the final all-example proof.
 
 ### 3. Structural review gate: before broad migration
 
@@ -200,11 +200,11 @@ Make state policy explicit:
   ordinary Python tests.
 
 Register collection at a scope that includes README and nested published pages.
-Keep proposals, decision history, skills, and source trees out of that selection.
-Update `just test`, `scripts/coverage.sh`, and relevant CI pytest invocations:
-`pytest tests/runtime` alone will no longer include the Markdown examples.
-Preserve optional-dependency tier checks and include examples in the full
-coverage run. Ensure parallel execution never splits a sequential document
+Keep proposals, decision history, skills, and source trees out of that
+selection. Update `just test`, `scripts/coverage.sh`, and relevant CI pytest
+invocations: `pytest tests/runtime` alone will no longer include the Markdown
+examples. Preserve optional-dependency tier checks and include examples in the
+full coverage run. Ensure parallel execution never splits a sequential document
 between workers; use file-based scheduling where xdist is enabled.
 
 Remove the superseded regex/exec runner from `tests/runtime/test_docs.py`, but
@@ -315,7 +315,8 @@ Remove throwaway probes and obsolete tooling; keep only useful verification.
 - [Diátaxis](https://diataxis.fr/) and its
   [incremental adoption guidance](https://diataxis.fr/how-to-use-diataxis/).
 - [Sybil Markdown parsers](https://sybil.readthedocs.io/en/latest/markdown.html)
-  and [namespace/API semantics](https://sybil.readthedocs.io/en/latest/api.html).
+  and
+  [namespace/API semantics](https://sybil.readthedocs.io/en/latest/api.html).
 - Zensical [preview](https://zensical.org/docs/usage/preview/),
   [build](https://zensical.org/docs/usage/build/),
   [supported plugins](https://zensical.org/docs/compatibility/mkdocs/plugins/),

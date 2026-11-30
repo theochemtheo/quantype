@@ -5,8 +5,9 @@ energy. Absolute `Temperature` values are
 [affine points](../explanation/glossary.md#affine-point "An absolute value shifted by differences, rather than added to other points."),
 while `TemperatureDifference` values are increments. The
 [physical model](../explanation/physical-model.md#temperatures-are-points)
-explains that distinction; [quantities](../reference/quantities.md#conversion-and-numerical-access)
-defines conversion methods.
+explains that distinction;
+[quantities](../reference/quantities.md#conversion-and-numerical-access) defines
+conversion methods.
 
 ## Convert an absolute temperature
 
@@ -69,7 +70,8 @@ with pytest.raises(TypeError, match="Cannot add two absolute Temperatures"):
     Do not reinterpret a temperature as a difference, or the reverse, even
     though their dimensions match. Subtract a reference point or add an
     increment to one. Custom affine units need a separate difference-unit
-    definition; see [define units](define-units.md#compose-an-affine-temperature-calibration).
+    definition; see
+    [define units](define-units.md#compose-an-affine-temperature-calibration).
 
 ## Average samples rather than summing points
 

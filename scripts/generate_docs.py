@@ -1,6 +1,7 @@
 """Regenerate/check docs/reference/catalogue.md: kinds, units, and systems."""
 
 import argparse
+import textwrap
 from pathlib import Path
 
 from quantype._internal._registry import BASIS
@@ -22,10 +23,11 @@ HEADER = """\
 
 Every built-in kind, with its units, named products, quotients, integer powers
 and square roots, and the unit each built-in system stores it in. Units are in
-their kind's namespace, as in `u.length.nanometer`, and directly on `quantype.u`,
-as in `u.nm`, unless a flat name clashes with a kind namespace: namespaces win.
-See [unit namespaces](units.md#unit-namespaces) for collision examples.
-Dimensions are over quantype's base axes: {axes}.
+their kind's namespace, as in `u.length.nanometer`, and directly on
+`quantype.u`, as in `u.nm`, unless a flat name clashes with a kind namespace:
+namespaces win. See [unit namespaces](units.md#unit-namespaces) for collision
+examples.
+{axes}
 """
 
 
@@ -77,17 +79,20 @@ def _relations() -> str:
         elif left != right:
             quotients.append(f"`{left}` / `{right}` = `{result}`")
     return (
-        "Products also derive inverse divisions, but explicitly declared divisions "
-        "override them. For example, `Pressure` \N{MULTIPLICATION SIGN} "
-        "`Volume` = `Energy`, while "
-        "`Energy` / `Volume` = `EnergyDensity`, not `Pressure`. Consult the "
-        "quotient list below for the actual named results. Any other product or "
-        "quotient of two kinds is a product class from `quantype.products`, such as "
-        "`LengthTime`; see [the physical model]"
-        "(../explanation/physical-model.md#kinds-are-nominal-meanings).\n\n"
-        "**Products**\n\n"
+        """\
+Products also derive inverse divisions, but explicitly declared divisions
+override them. For example, `Pressure` \N{MULTIPLICATION SIGN} `Volume` = `Energy`, \
+while `Energy` /
+`Volume` = `EnergyDensity`, not `Pressure`. Consult the quotient list below for
+the actual named results. Any other product or quotient of two kinds is a
+product class from `quantype.products`, such as `LengthTime`; see
+[the physical model](../explanation/physical-model.md#kinds-are-nominal-meanings).
+
+### Products
+
+"""
         + "\n".join(f"- {line}" for line in sorted(products))
-        + "\n\n**Quotients**\n\n"
+        + "\n\n### Quotients\n\n"
         + "\n".join(f"- {line}" for line in quotients)
     )
 
@@ -112,17 +117,26 @@ def _powers() -> str:
             roots.append(f"| `{result}` | `{base}` |")
     roots.append("| `Dimensionless` | `Dimensionless` |")
     return (
-        "These are the named results of integer `quantity ** exponent`, from "
-        "declared powers and the square or reciprocal relations. Exponent `1` "
-        "preserves every kind and is omitted. Other integer powers retain "
-        "structural kinds; matching dimensions do not infer a named result.\n\n"
+        """\
+These are the named results of integer `quantity ** exponent`, from declared
+powers and the square or reciprocal relations. Exponent `1` preserves every
+kind and is omitted. Other integer powers retain structural kinds; matching
+dimensions do not infer a named result.
+
+"""
         + "\n".join(rows)
-        + "\n\n### Square roots\n\n"
-        "Named square-root results come from declared square powers, plus "
-        "`Dimensionless`; a named cube does not imply a cube-root API. "
-        "`quantype.numpy.sqrt` also undoes structural squares (`x ** 2` or "
-        "`x * x`), but does not infer roots of arbitrary named kinds from "
-        "dimensions. Unsupported kinds raise `TypeError`.\n\n" + "\n".join(roots)
+        + """
+
+### Square roots
+
+Named square-root results come from declared square powers, plus
+`Dimensionless`; a named cube does not imply a cube-root API.
+`quantype.numpy.sqrt` also undoes structural squares (`x ** 2` or `x * x`), but
+does not infer roots of arbitrary named kinds from dimensions. Unsupported
+kinds raise `TypeError`.
+
+"""
+        + "\n".join(roots)
     )
 
 
@@ -139,18 +153,20 @@ def _systems() -> str:
             # A starred unit is stored outside the base units' coherent products.
             cells.append(f"{symbol}*" if coherence(system, kind) != 1.0 else symbol)
         rows.append(f"| `{name}` | " + " | ".join(cells) + " |")
-    return (
-        "`.value` is in these units, and `System.unit_for(Kind)` returns them. A star "
-        "marks a unit the system sets directly instead of deriving it from its base "
-        "units, as LAMMPS does for pressure. Arithmetic that produces or consumes "
-        "those kinds rescales.\n\n" + "\n".join(rows)
-    )
+    return """\
+`.value` is in these units, and `System.unit_for(Kind)` returns them. A star
+marks a unit the system sets directly instead of deriving it from its base
+units, as LAMMPS does for pressure. Arithmetic that produces or consumes those
+kinds rescales.
+
+""" + "\n".join(rows)
 
 
 def render() -> str:
     axes = ", ".join(AXES.get(axis, axis) for axis in BASIS)
+    axes_line = f"Dimensions are over quantype's base axes: {axes}."
     return (
-        HEADER.format(axes=axes)
+        HEADER.format(axes=textwrap.fill(axes_line, width=80))
         + "\n## Kinds\n\n"
         + _kinds()
         + "\n\n## Named products and quotients\n\n"

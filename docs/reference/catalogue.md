@@ -3,10 +3,12 @@
 
 Every built-in kind, with its units, named products, quotients, integer powers
 and square roots, and the unit each built-in system stores it in. Units are in
-their kind's namespace, as in `u.length.nanometer`, and directly on `quantype.u`,
-as in `u.nm`, unless a flat name clashes with a kind namespace: namespaces win.
-See [unit namespaces](units.md#unit-namespaces) for collision examples.
-Dimensions are over quantype's base axes: length, energy, time, temperature, magnetic moment, atom, electron, charge.
+their kind's namespace, as in `u.length.nanometer`, and directly on
+`quantype.u`, as in `u.nm`, unless a flat name clashes with a kind namespace:
+namespaces win. See [unit namespaces](units.md#unit-namespaces) for collision
+examples.
+Dimensions are over quantype's base axes: length, energy, time, temperature,
+magnetic moment, atom, electron, charge.
 
 ## Kinds
 
@@ -50,9 +52,14 @@ Dimensions are over quantype's base axes: length, energy, time, temperature, mag
 
 ## Named products and quotients
 
-Products also derive inverse divisions, but explicitly declared divisions override them. For example, `Pressure` × `Volume` = `Energy`, while `Energy` / `Volume` = `EnergyDensity`, not `Pressure`. Consult the quotient list below for the actual named results. Any other product or quotient of two kinds is a product class from `quantype.products`, such as `LengthTime`; see [the physical model](../explanation/physical-model.md#kinds-are-nominal-meanings).
+Products also derive inverse divisions, but explicitly declared divisions
+override them. For example, `Pressure` × `Volume` = `Energy`, while `Energy` /
+`Volume` = `EnergyDensity`, not `Pressure`. Consult the quotient list below for
+the actual named results. Any other product or quotient of two kinds is a
+product class from `quantype.products`, such as `LengthTime`; see
+[the physical model](../explanation/physical-model.md#kinds-are-nominal-meanings).
 
-**Products**
+### Products
 
 - `Acceleration` × `Mass` = `Force`
 - `Acceleration` × `Time` = `Velocity`
@@ -85,7 +92,7 @@ Products also derive inverse divisions, but explicitly declared divisions overri
 - `TemperatureRate` × `Time` = `TemperatureDifference`
 - `Time` × `Velocity` = `Length`
 
-**Quotients**
+### Quotients
 
 - `Action` / `Energy` = `Time`
 - `Action` / `Time` = `Energy`
@@ -143,7 +150,10 @@ Products also derive inverse divisions, but explicitly declared divisions overri
 
 ## Named integer powers and roots
 
-These are the named results of integer `quantity ** exponent`, from declared powers and the square or reciprocal relations. Exponent `1` preserves every kind and is omitted. Other integer powers retain structural kinds; matching dimensions do not infer a named result.
+These are the named results of integer `quantity ** exponent`, from declared
+powers and the square or reciprocal relations. Exponent `1` preserves every
+kind and is omitted. Other integer powers retain structural kinds; matching
+dimensions do not infer a named result.
 
 | Base kind | Integer exponent | Named result |
 | --- | --- | --- |
@@ -157,7 +167,11 @@ These are the named results of integer `quantity ** exponent`, from declared pow
 
 ### Square roots
 
-Named square-root results come from declared square powers, plus `Dimensionless`; a named cube does not imply a cube-root API. `quantype.numpy.sqrt` also undoes structural squares (`x ** 2` or `x * x`), but does not infer roots of arbitrary named kinds from dimensions. Unsupported kinds raise `TypeError`.
+Named square-root results come from declared square powers, plus
+`Dimensionless`; a named cube does not imply a cube-root API.
+`quantype.numpy.sqrt` also undoes structural squares (`x ** 2` or `x * x`), but
+does not infer roots of arbitrary named kinds from dimensions. Unsupported
+kinds raise `TypeError`.
 
 | Input kind | `quantype.numpy.sqrt` result |
 | --- | --- |
@@ -166,7 +180,10 @@ Named square-root results come from declared square powers, plus `Dimensionless`
 
 ## Units by system
 
-`.value` is in these units, and `System.unit_for(Kind)` returns them. A star marks a unit the system sets directly instead of deriving it from its base units, as LAMMPS does for pressure. Arithmetic that produces or consumes those kinds rescales.
+`.value` is in these units, and `System.unit_for(Kind)` returns them. A star
+marks a unit the system sets directly instead of deriving it from its base
+units, as LAMMPS does for pressure. Arithmetic that produces or consumes those
+kinds rescales.
 
 | Kind | `Atomistic` | `ASE` | `Metal` | `Real` | `SI` | `CGS` | `Atomic` |
 | --- | --- | --- | --- | --- | --- | --- | --- |

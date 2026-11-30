@@ -61,8 +61,9 @@ assert shifted.magnitude(bleb) == pytest.approx(3)
 
 !!! note "Define increments separately from absolute temperatures"
     An explicit `offset=` is measured in the reference unit before that
-    reference's offset is applied. Only absolute-temperature units may have
-    a nonzero offset. Use [temperature differences](temperatures.md#subtract-points-and-shift-by-a-difference),
+    reference's offset is applied. Only absolute-temperature units may have a
+    nonzero offset. Use
+    [temperature differences](temperatures.md#subtract-points-and-shift-by-a-difference),
     not absolute temperatures, for increments and rates.
 
 ## Supply definitions when decoding

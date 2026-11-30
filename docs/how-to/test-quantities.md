@@ -33,8 +33,9 @@ from quantype.testing import assert_allclose
 assert_allclose(300 * u.K, 300.05 * u.K, atol=0.1 * u.delta_K)
 ```
 
-An absolute temperature is a point; its tolerance is a temperature **difference**.
-See [the physical model](../explanation/physical-model.md#temperatures-are-points).
+An absolute temperature is a point; its tolerance is a temperature
+**difference**. See
+[the physical model](../explanation/physical-model.md#temperatures-are-points).
 
 ## Compare a scalar at a numerical boundary
 

@@ -1,12 +1,14 @@
 # Opt-in unit systems: prototype comparison
 
-Evidence for the [opt-in unit system decision](../decisions/ADR-014-opt-in-unit-system.md).
-The prototypes were built in October 2026 as copies of quantype 0.2.0 (commit
-`056c344`), changed by script, and weren't kept. Timings are best of 7 runs on one Apple-silicon Mac, with float64 data
-and million-element arrays unless stated. The prototypes call the null system
-`Unbound`. The ADR has the rules as decided, which differ from these notes on
-how products display, on `from_value` and `with_value`, on mixing a
-null-system quantity with a bound one, and on equality and hashing.
+Evidence for the
+[opt-in unit system decision](../decisions/ADR-014-opt-in-unit-system.md). The
+prototypes were built in October 2026 as copies of quantype 0.2.0 (commit
+`056c344`), changed by script, and weren't kept. Timings are best of 7 runs on
+one Apple-silicon Mac, with float64 data and million-element arrays unless
+stated. The prototypes call the null system `Unbound`. The ADR has the rules as
+decided, which differ from these notes on how products display, on `from_value`
+and `with_value`, on mixing a null-system quantity with a bound one, and on
+equality and hashing.
 
 ## Round 1: three ways to make the system opt-in
 
@@ -171,9 +173,9 @@ class _Value:
     ) -> W: ...
 ```
 
-In the prototype, the null system and `UnitSystem` both derive from
-`AnySystem`, which bounds the system parameter; quantype makes `AnySystem` the
-alias `UnitSystem | NoSystem` instead. `x.value` on a null-system quantity reports:
+In the prototype, the null system and `UnitSystem` both derive from `AnySystem`,
+which bounds the system parameter; quantype makes `AnySystem` the alias
+`UnitSystem | NoSystem` instead. `x.value` on a null-system quantity reports:
 
 | Checker | Message |
 | --- | --- |

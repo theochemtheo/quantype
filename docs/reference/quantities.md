@@ -14,12 +14,13 @@ Each Python fence is independently executable.
 ### Quantity constructors
 
 The constructor form is `Length[V, S](value, unit, *, dtype=..., display=True)`;
-`S` defaults to `NoSystem`. `V` is real floating storage: Python `float`, a NumPy
-floating scalar or array, `jax.Array`, or `torch.Tensor`. Lists and integers can
-be converted by typed constructors. Boolean, complex, and nonnumerical inputs
-are rejected. Scalar targets reject nonscalar input; NumPy array storage also
-supports zero-dimensional arrays. NumPy annotations encode dtype; JAX and Torch
-use `dtype=`. Optional backends require their respective Quantype extras.
+`S` defaults to `NoSystem`. `V` is real floating storage: Python `float`, a
+NumPy floating scalar or array, `jax.Array`, or `torch.Tensor`. Lists and
+integers can be converted by typed constructors. Boolean, complex, and
+nonnumerical inputs are rejected. Scalar targets reject nonscalar input; NumPy
+array storage also supports zero-dimensional arrays. NumPy annotations encode
+dtype; JAX and Torch use `dtype=`. Optional backends require their respective
+Quantype extras.
 
 | Entry point | Accepted input | Result and copying boundary |
 | --- | --- | --- |
@@ -65,11 +66,11 @@ allowing the default system/storage presentation.
 
 !!! warning "Shared arrays retain shared ownership"
 
-    Construction and same-storage-unit `.magnitude(unit)` may expose the very same
-    array, not a copy. Mutating that array mutates the quantity's numbers. Copy with
-    `q.copy()` or copy the input to separate ownership. `from_value` retains its
-    exact input, including a NumPy array's read-only flag. It checks accepted raw
-    storage and the system, but not the physical units of the data.
+    Construction and same-storage-unit `.magnitude(unit)` may expose the very
+    same array, not a copy. Mutating that array mutates the quantity's numbers.
+    Copy with `q.copy()` or copy the input to separate ownership. `from_value`
+    retains its exact input, including a NumPy array's read-only flag. It checks
+    accepted raw storage and the system, but not the physical units of the data.
 
 ```python
 from typing import assert_type
@@ -169,8 +170,9 @@ preserve the backend; the function receives no physical validation.
     `.to(unit)` and `.to(System)` select a
     [display unit](../explanation/glossary.md#display-unit "The unit used for presentation and default magnitude extraction."),
     leaving raw numbers and the system unchanged. Use `.to_system(T)` to rescale
-    storage for a different system; use `.magnitude(unit)` to extract plain numbers.
-    The [system adoption rules](systems.md#system-selection-and-adoption) specify
+    storage for a different system; use `.magnitude(unit)` to extract plain
+    numbers. The
+    [system adoption rules](systems.md#system-selection-and-adoption) specify
     when arithmetic can do that conversion for an unbound operand.
 
 ### unit and system
@@ -231,7 +233,8 @@ native `jax.numpy` does not dispatch quantities. Unsupported calls raise rather
 than silently discard physical metadata. Array shape inference is not part of
 the static contract.
 
-The [numerical dispatch contract](numerical-operations.md#runtime-dispatch-versus-static-support)
+The
+[numerical dispatch contract](numerical-operations.md#runtime-dispatch-versus-static-support)
 and [operation tables](numerical-operations.md#dispatch-and-physical-results)
 define supported functions, result kinds, and view/copy behavior. See
 [array tasks](../how-to/arrays.md) for indexing, scaling, formatting, `apply`,
