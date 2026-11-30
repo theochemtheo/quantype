@@ -141,7 +141,7 @@ def _check_raw(value: Any, context: str) -> None:
     if kind is float:
         return
     numpy = sys.modules.get("numpy")
-    if numpy is not None and kind is numpy.ndarray and value.dtype.kind == "f":
+    if kind is getattr(numpy, "ndarray", None) and value.dtype.kind == "f":
         return
     if real_operand(value) is None:
         raise TypeError(
@@ -562,13 +562,14 @@ class Quantity[K, V, S: AnySystem]:
             )
         _check_unit_kind(unit, cls._kind, cls._semantic)
         _check_raw(value, "from_magnitude needs")
-        stored = cast("Unit[Any]", storage_map(unit, NoSystem)[2])
-        if stored is not unit:
-            target = stored.symbol if unit.offset else "plain numbers"
+        scale, offset, storage = storage_map(unit, NoSystem)
+        stored = cast("Unit[Any]", storage)
+        if stored is not unit and (scale != 1.0 or offset != 0.0 or stored != unit):
+            target = "plain numbers" if stored.symbol == "1" else stored.symbol
             raise ValueError(
                 f"Magnitudes in {unit.symbol} are stored as {target}, so "
                 "from_magnitude can't keep them; construct with "
-                f"{cls.__name__}[...](raw, unit), which converts"
+                f"{cls.__name__}[...](raw, unit), which handles unit normalization"
             )
         return cast(
             "Quantity[K, W, NoSystem]",

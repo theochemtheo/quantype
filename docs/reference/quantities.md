@@ -30,21 +30,22 @@ use `dtype=`. Optional backends require their respective Quantype extras.
 | [`Length.from_magnitude(value, unit)`](#from_magnitude) | Accepted raw real/floating storage already in a Length unit | `Length` without a system, stored and shown in `unit`; preserves raw storage without coercion or copying |
 | [`Length.parse(data, *, units=())`](#parse) | Scalar string or quantity object | Float or float64 NumPy array; choose a `TypeAdapter` for specific storage |
 
-Construction keeps the array it is given when the array already has the
-storage the route asks for and its numbers need no conversion. Every other
-case allocates.
+These guarantees describe when construction stores the **same array object**:
 
 | Route | Keeps the array when |
 | --- | --- |
-| `Length[V](value, unit)` | `value` already has storage `V`, and `unit` has no offset (°C) and isn't a composed `Dimensionless` unit (nm/Å) |
-| `Length[V, S](value, unit)` | `value` already has storage `V`, and `unit` has no offset and the scale of `S.unit_for(Length)`, as `u.angstrom` has in `Atomistic` |
+| `Length[V](value, unit)` | `value` is a plain NumPy `ndarray` with the requested dtype, and the unit conversion has scale 1 and offset 0 |
+| `Length[V, S](value, unit)` | `value` is a plain NumPy `ndarray` with the requested dtype, and `unit` has no offset and the scale of `S.unit_for(Length)`, as `u.angstrom` has in `Atomistic` |
 | `u.nm(value)`, `value * u.nm` | `value` is a floating array, and `unit` has no offset |
-| `Length.from_value(value, system)` | always |
-| `Length.from_magnitude(value, unit)` | always |
+| `Length.from_value(value, system)` | always, for accepted inputs |
+| `Length.from_magnitude(value, unit)` | always, for accepted inputs |
 
-For NumPy, storage `V` means the dtype: `Length[npt.NDArray[np.float64]]` keeps
-a float64 array and copies a float32 one. Torch conversion preserves device and
-graph connectivity where supported.
+Normalizing a composed dimensionless unit changes the storage unit, but
+doesn't copy the array if the numbers are unchanged. A different array object
+doesn't necessarily mean a different buffer: typed NumPy construction can
+turn a matching-dtype `np.memmap` into a plain `ndarray` sharing the same
+memory. Torch construction can share a compatible CPU NumPy buffer and
+preserves device and graph connectivity for existing tensors where supported.
 A conflicting explicit NumPy dtype fails. JAX float64 requests fail when x64 is
 unavailable instead of silently becoming float32. Float16/float32 NumPy system
 conversions can emit `StorageRangeWarning` on overflow or subnormal results.
@@ -115,9 +116,9 @@ assert repr(forces) == repr(Force[npt.NDArray[np.float64]](raw, u.hartree_per_bo
 
 It accepts the same storage as `from_value`, and keeps a Python `float` or `int`
 as it is. It doesn't check that the numbers are in `unit`. It rejects a unit of
-another kind, and a unit whose magnitudes are stored in another unit: offset
-temperatures (°C) store kelvin and composed `Dimensionless` units (nm/Å) store
-plain numbers, so those need a typed constructor, which converts.
+another kind or a unit that would be stored in a different unit, such as °C
+(stored in kelvin) or nm/Å (stored as plain numbers). Use a typed constructor
+for those units.
 
 ### parse
 

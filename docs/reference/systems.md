@@ -57,6 +57,10 @@ names = [system.name for system in BUILTIN_SYSTEMS]
 assert names == ["atomistic", "ase", "metal", "real", "si", "cgs", "atomic"]
 force = Force[float](1.0, u.eV_per_angstrom).to_system(system_named("si"))
 assert force.system is SI
+other = Force[float](1.0, u.eV_per_angstrom).to_system(system_named("ase"))
+with pytest.raises(TypeError):
+    force + other
+assert (force + other.to_system(force.system)).system is SI
 
 with pytest.raises(ValueError, match="choose one of atomistic, ase"):
     system_named("gromacs")
@@ -67,6 +71,11 @@ An unknown name raises `ValueError` listing the built-in names. So does
 A name that is not a string raises `TypeError`. Only the built-in systems match,
 so pass a custom system's class. Unit names, as in `Length.unit_named("nm")`,
 are case-sensitive; system names ignore case.
+
+The return type of `system_named` is `type[UnitSystem]`. A checker cannot
+distinguish systems selected this way, even if you pass literal names. Before
+combining quantities whose systems were selected separately, use `.to_system`
+to put both in the same system.
 
 ### Atomistic and ASE
 
@@ -148,9 +157,10 @@ units and no `.value`. `NoSystem` is not a subclass of `UnitSystem`.
 parameters, not a concrete system. No quantity is a `Length[float, AnySystem]`,
 and `.to_system(AnySystem)` is a static error.
 
-Two different bound systems cannot participate in arithmetic or ordering:
-all four supported checkers reject the operation and runtime raises `TypeError`
-naming both systems. Equality instead compares them unequal. A `NoSystem`
+Two different bound systems cannot participate in arithmetic or ordering.
+All four supported checkers reject the operation when they can distinguish
+the system types. Runtime raises `TypeError` naming both systems even when the
+static types are the same. Equality instead compares them unequal. A `NoSystem`
 operand adopts the other's system for arithmetic, comparisons including `==`,
 and `quantype.numpy` calls: conversion happens before the operation. This does
 not mutate either input.
