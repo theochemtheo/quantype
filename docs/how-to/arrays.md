@@ -33,8 +33,10 @@ reject them. Native `jax.numpy` does not dispatch quantities. See
 
 ## Choose views or independent copies
 
-Construction can retain your original array. Basic NumPy slicing shares memory;
-advanced indexing copies. Make a copy when later mutation should be independent:
+Construction keeps your array when it already has the storage you ask for and
+its numbers need no conversion; [the quantities reference](../reference/quantities.md#construction-and-storage)
+lists the cases. Basic NumPy slicing shares memory; advanced indexing copies.
+Make a copy when later mutation should be independent:
 
 ```python
 import numpy as np

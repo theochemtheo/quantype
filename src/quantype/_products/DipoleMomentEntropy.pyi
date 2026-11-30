@@ -145,6 +145,9 @@ class DipoleMomentEntropy(Quantity[Mul[DipoleMomentKind,EntropyKind],V,S]):
  @classmethod
  @_v
  def from_value[W,T:UnitSystem](cls,value:W,system:type[T])->_C[W,T]:...
+ @classmethod
+ @_v
+ def from_magnitude[W](cls,value:W,unit:Unit[Mul[DipoleMomentKind,EntropyKind]])->_C[W,NoSystem]:...
  @_v
  def apply(self,function:Callable[[V],V],/)->_C[V,S]:...
 class _DipoleMomentEntropyConstant(Constant[Mul[DipoleMomentKind,EntropyKind]]):

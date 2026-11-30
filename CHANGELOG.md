@@ -8,6 +8,22 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- `q.to_numpy()` gives the same kind and system with float64 NumPy array
+  storage: the array itself when the storage already is one, and a copy
+  otherwise. Each quantity class's stub declares it as a plain method, so
+  `quantype.typing.SupportsToNumpy[B]` reads a class's NumPy form in every
+  checker: `def batched[B](value: SupportsToNumpy[B]) -> B` maps
+  `Energy[float, S]` to `Energy[npt.NDArray[np.float64], S]`.
+  `qnp.stack` of float storage now gives array storage statically, as it
+  already did at runtime. See
+  [ADR-015](https://github.com/theochemtheo/quantype/blob/main/docs/decisions/ADR-015-storage-forms-are-plain-methods.md).
+- `Kind.from_magnitude(raw, unit)` wraps numbers already in `unit` without a
+  unit system, keeping `raw` as it is, as `from_value` does for a system:
+  `Force.from_magnitude(raw, u.hartree_per_bohr).magnitude() is raw`. It
+  rejects offset temperature units and dimensionless composed units, whose
+  magnitudes are stored in another unit.
+- The quantities reference lists when construction keeps the array it is
+  given.
 - Development documentation site with task-oriented guides, exact API reference,
   search, visible callouts, a linked glossary, Markdown exports, and a curated
   agent index. Local editorial and production-path previews are available through
@@ -15,6 +31,9 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- `from_value` takes about 0.45 µs instead of 1 µs to wrap a float64 NumPy
+  array or a Python `float`.
+- `from_value` with `NoSystem` points to `from_magnitude`.
 - README and published Python examples are checked by Sybil and doctest, with
   sequential tutorials, independent task/reference examples, explicit optional
   backend requirements, and temporary filesystem isolation.

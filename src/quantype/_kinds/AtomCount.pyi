@@ -141,6 +141,9 @@ class AtomCount(Quantity[AtomCountKind,V,S]):
  @classmethod
  @_v
  def from_value[W,T:UnitSystem](cls,value:W,system:type[T])->AtomCount[W,T]:...
+ @classmethod
+ @_v
+ def from_magnitude[W](cls,value:W,unit:Unit[AtomCountKind])->AtomCount[W,NoSystem]:...
  @_v
  def apply(self,function:Callable[[V],V],/)->AtomCount[V,S]:...
  @classmethod

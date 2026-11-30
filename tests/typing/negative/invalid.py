@@ -91,6 +91,7 @@ mixed_generic = work(e_si / x_si, x_metal)  # error
 x_none = Length[float](2.0, u.nm)
 raw_without_system = x_none.value  # error
 raw_numbers_need_a_system = Length.from_value(2.0, NoSystem)  # error
+magnitudes_in_a_unit_of_the_kind = Force.from_magnitude(2.0, u.eV)  # error
 apply_replaces_with_value = x_si.with_value(2.0)  # error
 mixed_systems_after_adopting = (x_none + x_si) + x_metal  # error
 unbound_is_not_bound: Length[float, SI] = x_none  # error

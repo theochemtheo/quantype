@@ -141,6 +141,9 @@ class DipoleMoment(Quantity[DipoleMomentKind,V,S]):
  @classmethod
  @_v
  def from_value[W,T:UnitSystem](cls,value:W,system:type[T])->DipoleMoment[W,T]:...
+ @classmethod
+ @_v
+ def from_magnitude[W](cls,value:W,unit:Unit[DipoleMomentKind])->DipoleMoment[W,NoSystem]:...
  @_v
  def apply(self,function:Callable[[V],V],/)->DipoleMoment[V,S]:...
  @classmethod

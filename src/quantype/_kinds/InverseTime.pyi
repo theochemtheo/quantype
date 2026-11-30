@@ -139,6 +139,9 @@ class InverseTime(Quantity[InverseTimeKind,V,S]):
  @classmethod
  @_v
  def from_value[W,T:UnitSystem](cls,value:W,system:type[T])->InverseTime[W,T]:...
+ @classmethod
+ @_v
+ def from_magnitude[W](cls,value:W,unit:Unit[InverseTimeKind])->InverseTime[W,NoSystem]:...
  @_v
  def apply(self,function:Callable[[V],V],/)->InverseTime[V,S]:...
  @classmethod

@@ -57,6 +57,7 @@ from quantype._internal._storage_units import (
     recast,
     reference_unit,
     simplest,
+    storage_map,
     system_unit,
 )
 from quantype._internal._systems import (
@@ -135,6 +136,13 @@ _READ_METHODS = frozenset({"numpy", "tolist", "backward", "block_until_ready"})
 
 def _check_raw(value: Any, context: str) -> None:
     """Raw numbers a quantity can keep as they are: real, and floating if arrays."""
+    # Trusted wraps run once per array read, and the general checks cost 0.5 µs.
+    kind = type(cast("object", value))
+    if kind is float:
+        return
+    numpy = sys.modules.get("numpy")
+    if numpy is not None and kind is numpy.ndarray and value.dtype.kind == "f":
+        return
     if real_operand(value) is None:
         raise TypeError(
             f"{context} real numbers or a numerical array; "
@@ -203,6 +211,19 @@ def require_unit(unit: object, kind: str, hint: str = "") -> None:
     else:
         message = f"Expected a unit, such as {example}; received {type(unit).__name__}."
     raise TypeError(f"{message} {hint}".rstrip())
+
+
+def _check_unit_kind(
+    unit: Unit[Any], kind: str, semantic: Semantic, hint: str = ""
+) -> None:
+    require_unit(unit, kind, hint)
+    # Named kinds are nominal, so compared by identity; products of them,
+    # as in a composed storage unit, by structure.
+    received = unit.semantic
+    if received is not semantic and not (
+        isinstance(received, Expression) and received == semantic
+    ):
+        raise ValueError(f"{kind_mismatch(semantic, received)} (unit {unit.name!r})")
 
 
 _CLASSES: dict[Kind, type[Quantity[Any, Any, Any]]] = {}
@@ -517,10 +538,40 @@ class Quantity[K, V, S: AnySystem]:
         if cast("object", system) is NoSystem:
             raise TypeError(
                 "from_value trusts raw numbers in a unit system, and NoSystem has "
-                f"none; construct from a unit, as in {cls._kind}(raw, unit)"
+                f"none; for numbers in a unit, use {cls.__name__}.from_magnitude(raw, "
+                "unit)"
             )
         return cast(
             "Quantity[K, W, T]", _wrap(cls._semantic, value, require_system(system))
+        )
+
+    @classmethod
+    def from_magnitude[W](cls, value: W, unit: Unit[K]) -> Quantity[K, W, NoSystem]:
+        """Trusted wrap of magnitudes in ``unit``, without a unit system.
+
+        ``Force.from_magnitude(raw, u.hartree_per_bohr)`` stores and shows
+        ``raw`` in Ha/a0, and ``magnitude()`` returns ``raw`` itself. Nothing
+        checks the numbers, and the storage is kept, as with ``from_value``.
+        """
+        if getattr(cls, "_semantic", None) is None:
+            raise TypeError("from_magnitude requires a named quantity class")
+        if isinstance(value, Quantity):
+            raise TypeError(
+                "from_magnitude takes raw numbers, such as q.magnitude(unit), "
+                "not a quantity"
+            )
+        _check_unit_kind(unit, cls._kind, cls._semantic)
+        _check_raw(value, "from_magnitude needs")
+        stored = cast("Unit[Any]", storage_map(unit, NoSystem)[2])
+        if stored is not unit:
+            raise ValueError(
+                f"Magnitudes in {unit.symbol} are stored in {stored.symbol}, so "
+                "from_magnitude can't keep them; construct with "
+                f"{cls.__name__}[...](raw, unit), which converts"
+            )
+        return cast(
+            "Quantity[K, W, NoSystem]",
+            _wrap(cls._semantic, value, NoSystem, display=unit, storage=unit),
         )
 
     @classmethod
@@ -573,16 +624,7 @@ class Quantity[K, V, S: AnySystem]:
         return pydantic_schema(cast("Any", cls), source_type, handler)
 
     def _check_unit(self, unit: Unit[K], hint: str = "") -> None:
-        require_unit(unit, self._kind, hint)
-        # Named kinds are nominal, so compared by identity; products of them,
-        # as in a composed storage unit, by structure.
-        semantic = unit.semantic
-        if semantic is not self._semantic and not (
-            isinstance(semantic, Expression) and semantic == self._semantic
-        ):
-            raise ValueError(
-                f"{kind_mismatch(self._semantic, semantic)} (unit {unit.name!r})"
-            )
+        _check_unit_kind(unit, self._kind, self._semantic, hint)
 
     def magnitude(self, unit: Unit[K] | None = None) -> V:
         """Magnitude in ``unit``, else in ``self.unit``.

@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from typing import Any
+from collections.abc import Callable
+from typing import Any, cast
 
 import numpy as np
 import numpy.typing as npt
@@ -10,7 +11,17 @@ import pytest
 
 import quantype
 import quantype.numpy as qnp
-from quantype import Energy, Force, Length, Quantity, Temperature, u
+from quantype import (
+    Dimensionless,
+    Energy,
+    Force,
+    Length,
+    Quantity,
+    Temperature,
+    Time,
+    Unit,
+    u,
+)
 from quantype.catalogue import builtin_catalogue
 from quantype.products import LengthEnergy, LengthTime
 from quantype.systems import ASE, SI, Atomistic, NoSystem
@@ -60,6 +71,129 @@ def test_the_storage_unit_test_is_exact_equality() -> None:
     renamed = Force.define_unit("lab:eV_per_A", reference=u.eV_per_angstrom)
     assert renamed.scale == u.eV_per_angstrom.scale
     assert Atomistic.unit_for(Force) != renamed
+
+
+def test_from_magnitude_keeps_the_array_it_is_given() -> None:
+    raw = _read_only()
+    forces = Force.from_magnitude(raw, u.hartree_per_bohr)
+    assert forces.magnitude() is raw
+    assert forces.magnitude(u.hartree_per_bohr) is raw
+    assert not forces.magnitude().flags.writeable
+    assert forces.system is NoSystem
+    assert forces.unit is u.hartree_per_bohr
+
+
+def test_from_magnitude_matches_typed_construction() -> None:
+    raw = _read_only()
+    trusted = Force.from_magnitude(raw, u.hartree_per_bohr)
+    typed = Force[npt.NDArray[np.float64]](raw, u.hartree_per_bohr)
+    assert repr(trusted) == repr(typed)
+    assert np.all(trusted == typed)
+    assert repr(Energy.from_magnitude(1.5, u.hartree)) == repr(
+        Energy[float](1.5, u.hartree)
+    )
+
+
+@pytest.mark.parametrize("raw", [1.5, 2, np.float32(1.5), np.ones(2, np.float32)])
+def test_from_magnitude_keeps_numbers_of_any_storage(raw: object) -> None:
+    energy = Energy.from_magnitude(raw, u.eV)
+    assert energy.magnitude() is raw
+    assert energy.magnitude(u.eV) is raw
+
+
+def test_from_magnitude_wraps_a_product_class_in_a_composed_unit() -> None:
+    unit = LengthTime.unit_named("nm·fs")
+    product = LengthTime.from_magnitude(2.0, unit)
+    assert isinstance(product, LengthTime)
+    assert product.unit is unit
+    assert product == Length[float](2.0, u.nm) * Time[float](1.0, u.fs)
+
+
+def test_from_magnitude_rejects_a_quantity() -> None:
+    with pytest.raises(TypeError, match="raw numbers"):
+        Force.from_magnitude(Force[float](1.0, u.eV_per_angstrom), u.eV_per_angstrom)
+
+
+def test_from_magnitude_rejects_a_unit_of_another_kind() -> None:
+    with pytest.raises(ValueError, match="Expected Force; received Energy"):
+        Force.from_magnitude(np.ones(3), cast("Any", u.eV))
+
+
+@pytest.mark.parametrize(
+    ("cls", "unit"),
+    [
+        (Temperature, u.degC),
+        (Dimensionless, Dimensionless.unit_named("nm/Å")),
+    ],
+)
+def test_from_magnitude_rejects_units_that_store_in_another_unit(
+    cls: type[Quantity[Any, Any, Any]], unit: Unit[Any]
+) -> None:
+    with pytest.raises(ValueError, match=r"construct with \w+\[\.\.\.\]\(raw, unit\)"):
+        cls.from_magnitude(np.ones(3), unit)
+
+
+@pytest.mark.parametrize("raw", [True, np.ones(2, np.int64), "1.0"])
+def test_from_magnitude_rejects_what_from_value_rejects(raw: object) -> None:
+    with pytest.raises(TypeError, match="from_magnitude needs"):
+        Energy.from_magnitude(raw, u.eV)
+
+
+def test_from_magnitude_needs_a_named_class() -> None:
+    with pytest.raises(TypeError, match="named quantity class"):
+        cast("Any", Quantity).from_magnitude(1.0, u.eV)
+
+
+def _stored(quantity: Quantity[Any, Any, Any]) -> object:
+    seen: list[object] = []
+
+    def record(raw: object) -> object:
+        seen.append(raw)
+        return raw
+
+    quantity.apply(record)
+    return seen[0]
+
+
+F64 = npt.NDArray[np.float64]
+F32 = npt.NDArray[np.float32]
+Construct = Callable[[F64], Quantity[Any, Any, Any]]
+
+
+KEEPS: list[Construct] = [
+    lambda raw: Force[F64](raw, u.hartree_per_bohr),
+    lambda raw: Force[F64](raw, u.hartree_per_bohr, display=False),
+    lambda raw: Force[F64, ASE](raw, u.eV_per_angstrom),
+    lambda raw: raw * u.hartree_per_bohr,
+    lambda raw: Force.from_value(raw, SI),
+    lambda raw: Force.from_magnitude(raw, u.hartree_per_bohr),
+]
+COPIES: list[Construct] = [
+    lambda raw: Force[F64, ASE](raw, u.hartree_per_bohr),
+    lambda raw: Force[F32](raw, u.hartree_per_bohr),
+    lambda raw: Temperature[F64](raw, u.degC),
+    lambda raw: Dimensionless[F64](raw, Dimensionless.unit_named("nm/Å")),
+]
+
+
+@pytest.mark.parametrize("construct", KEEPS)
+def test_construction_keeps_an_array_when_nothing_converts(
+    construct: Construct,
+) -> None:
+    raw = _read_only()
+    assert _stored(construct(raw)) is raw
+
+
+@pytest.mark.parametrize("construct", COPIES)
+def test_construction_copies_an_array_it_converts(construct: Construct) -> None:
+    raw = _read_only()
+    assert not np.shares_memory(_stored(construct(raw)), raw)
+
+
+def test_construction_keeps_an_array_already_in_the_named_storage_type() -> None:
+    raw = np.ones(3, np.float32)
+    assert Force[F32](raw, u.hartree_per_bohr).magnitude() is raw
+    assert (raw * u.hartree_per_bohr).magnitude() is raw
 
 
 def test_basic_indexing_shares_memory() -> None:

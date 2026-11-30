@@ -28,7 +28,7 @@ block below runs independently; no optional backend is required.
 | `unhashable type: 'Length'` | Quantities can't be dict keys, set members, cache keys, or `jax.jit` static arguments. Use a suitable hashable representation of `q.magnitude(unit)` instead. Array magnitudes need an application-defined key too. |
 | `Units only scale magnitudes` | `u.eV / u.angstrom` isn't a unit. Divide quantities, as in `(1 * u.eV) / (1 * u.angstrom)`, or use `Force.unit_named("eV/Å")`. See [units](reference/units.md). |
 | `'eV/ps' is not a unit of Force` | The composed unit has other dimensions. Check its factors against [the catalogue](reference/catalogue.md). |
-| `from_value trusts raw numbers in a unit system, and NoSystem has none` | Construct from a unit, as in `Length(raw, u.nm)`, or name a system: `Length.from_value(raw, SI)`. See [raw access](#raw-value-access-without-a-system). |
+| `from_value trusts raw numbers in a unit system, and NoSystem has none` | Wrap numbers in a unit with `Length.from_magnitude(raw, u.nm)`, or name a system: `Length.from_value(raw, SI)`. See [raw access](#raw-value-access-without-a-system). |
 | An unnamed result cannot be serialized | Only named kinds have a wire representation. Name it intentionally with `reinterpret`, or declare the kind in an [application catalogue](how-to/custom-catalogues.md). |
 
 At runtime, integer zero is an identity even for absolute temperatures:
@@ -99,7 +99,8 @@ assert length.to_system(SI).value == 2e-9
 ```
 
 `from_value(raw, S)` is the reverse trusted boundary, not a validator: it asserts
-that `raw` is already in `S`'s units. See
+that `raw` is already in `S`'s units. `from_magnitude(raw, unit)` is the same
+boundary without a system: it asserts that `raw` is already in `unit`. See
 [quantities](reference/quantities.md#conversion-and-numerical-access).
 
 ## Unsupported numerical calls

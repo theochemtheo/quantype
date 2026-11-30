@@ -137,6 +137,7 @@ def pair_class(pair: Pair, table: Table) -> str:
         )
     text += f"    @override\n    def to_system[T: AnySystem](self, system: type[T]) -> {name}[V, T]: ...\n"
     text += f"    @classmethod\n    @override\n    def from_value[W, T: UnitSystem](cls, value: W, system: type[T]) -> {name}[W, T]: ...\n"
+    text += f"    @classmethod\n    @override\n    def from_magnitude[W](cls, value: W, unit: Unit[{pair.marker}]) -> {name}[W, NoSystem]: ...\n"
     text += f"    @override\n    def apply(self, function: Callable[[V], V], /) -> {name}[V, S]: ...\n"
     return text
 

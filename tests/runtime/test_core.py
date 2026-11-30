@@ -244,7 +244,9 @@ def test_misused_constructors_and_classes_explain_themselves() -> None:
         Quantity(2.0, u.nm)
     with pytest.raises(TypeError, match="from_value requires a named quantity"):
         Quantity.from_value(1.0, SI)
-    with pytest.raises(TypeError, match=r"NoSystem has none.*Length\(raw, unit\)"):
+    with pytest.raises(
+        TypeError, match=r"NoSystem has none.*Length\.from_magnitude\(raw, unit\)"
+    ):
         Length.from_value(1.0, cast("Any", NoSystem))
     with pytest.raises(TypeError, match="not a quantity"):
         Length.from_value(cast("Any", 2 * u.nm), SI)

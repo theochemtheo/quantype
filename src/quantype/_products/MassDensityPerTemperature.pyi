@@ -169,6 +169,9 @@ class MassDensityPerTemperature(Quantity[Div[MassDensityKind,TemperatureKind],V,
  @classmethod
  @_v
  def from_value[W,T:UnitSystem](cls,value:W,system:type[T])->_C[W,T]:...
+ @classmethod
+ @_v
+ def from_magnitude[W](cls,value:W,unit:Unit[Div[MassDensityKind,TemperatureKind]])->_C[W,NoSystem]:...
  @_v
  def apply(self,function:Callable[[V],V],/)->_C[V,S]:...
 class _MassDensityPerTemperatureConstant(Constant[Div[MassDensityKind,TemperatureKind]]):

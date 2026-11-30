@@ -196,6 +196,9 @@ class LengthAcceleration(Quantity[Mul[LengthKind,AccelerationKind],V,S]):
  @classmethod
  @_v
  def from_value[W,T:UnitSystem](cls,value:W,system:type[T])->_C[W,T]:...
+ @classmethod
+ @_v
+ def from_magnitude[W](cls,value:W,unit:Unit[Mul[LengthKind,AccelerationKind]])->_C[W,NoSystem]:...
  @_v
  def apply(self,function:Callable[[V],V],/)->_C[V,S]:...
 class _LengthAccelerationConstant(Constant[Mul[LengthKind,AccelerationKind]]):

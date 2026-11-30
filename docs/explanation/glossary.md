@@ -63,5 +63,5 @@ See [declared relations and structural products](physical-model.md#declared-rela
 
 The point where external data is checked and converted into an intended
 quantity type. `Length.parse`, a Pydantic field, and `TypeAdapter` are examples.
-`from_value` is not a validation boundary: it trusts that raw numbers already
-use the named system's units. See [validate data](../how-to/validate-data.md).
+`from_value` and `from_magnitude` are not validation boundaries: they trust
+that raw numbers already use the named system's units, or the named unit. See [validate data](../how-to/validate-data.md).

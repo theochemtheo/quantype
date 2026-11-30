@@ -141,6 +141,9 @@ class Pressure(Quantity[PressureKind,V,S]):
  @classmethod
  @_v
  def from_value[W,T:UnitSystem](cls,value:W,system:type[T])->Pressure[W,T]:...
+ @classmethod
+ @_v
+ def from_magnitude[W](cls,value:W,unit:Unit[PressureKind])->Pressure[W,NoSystem]:...
  @_v
  def apply(self,function:Callable[[V],V],/)->Pressure[V,S]:...
  @classmethod

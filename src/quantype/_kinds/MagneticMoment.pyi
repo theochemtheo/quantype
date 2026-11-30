@@ -143,6 +143,9 @@ class MagneticMoment(Quantity[MagneticMomentKind,V,S]):
  @classmethod
  @_v
  def from_value[W,T:UnitSystem](cls,value:W,system:type[T])->MagneticMoment[W,T]:...
+ @classmethod
+ @_v
+ def from_magnitude[W](cls,value:W,unit:Unit[MagneticMomentKind])->MagneticMoment[W,NoSystem]:...
  @_v
  def apply(self,function:Callable[[V],V],/)->MagneticMoment[V,S]:...
  @classmethod

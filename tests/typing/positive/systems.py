@@ -80,6 +80,16 @@ assert_type(x_default, Length[float])
 assert_type(x_default, Length[float, NoSystem])
 assert_type(Length[float](2, u.nm), Length[float, NoSystem])
 assert_type(Length.from_value(2.0, Atomistic), Length[float, Atomistic])
+assert_type(Force.from_magnitude(2.0, u.hartree_per_bohr), Force[float])
+raw_forces: npt.NDArray[np.float64] = np.ones(3)
+assert_type(
+    Force.from_magnitude(raw_forces, u.hartree_per_bohr),
+    Force[npt.NDArray[np.float64], NoSystem],
+)
+assert_type(
+    LengthTime.from_magnitude(2.0, LengthTime.unit_named("nm·fs")),
+    LengthTime[float, NoSystem],
+)
 
 # Raw numbers come from choosing a system, and unbinding keeps the type's kind.
 assert_type(x_default.to_system(Real).value, float)
