@@ -1185,7 +1185,7 @@ requires-dist = [
     { name = "jax", marker = "extra == 'jax'", specifier = ">=0.11.2" },
     { name = "numpy", specifier = ">=2" },
     { name = "pydantic", specifier = ">=2.0.3" },
-    { name = "torch", marker = "extra == 'torch'", specifier = ">=2.14.0", index = "https://download.pytorch.org/whl/cpu" },
+    { name = "torch", marker = "extra == 'torch'", specifier = ">=2.15.0", index = "https://download.pytorch.org/whl/cpu" },
 ]
 provides-extras = ["jax", "torch"]
 
@@ -1205,7 +1205,7 @@ dev = [
     { name = "pytest-cov", specifier = ">=7.1.0" },
     { name = "pytest-sugar", specifier = ">=1.1.1" },
     { name = "pytest-xdist", specifier = ">=3.8.0" },
-    { name = "ruff", specifier = ">=0.16.9" },
+    { name = "ruff", specifier = ">=0.17.6" },
     { name = "rumdl", specifier = ">=0.3.10" },
     { name = "rust-just", specifier = ">=1.58.0" },
     { name = "scipy", specifier = ">=1.13" },
@@ -1221,7 +1221,7 @@ test = [
     { name = "pytest", specifier = ">=9.1.1" },
     { name = "pytest-cov", specifier = ">=7.1.0" },
     { name = "pytest-xdist", specifier = ">=3.8.0" },
-    { name = "ruff", specifier = ">=0.16.9" },
+    { name = "ruff", specifier = ">=0.17.6" },
     { name = "sybil", specifier = ">=10.1.0" },
 ]
 

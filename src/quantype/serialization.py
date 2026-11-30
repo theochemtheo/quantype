@@ -7,6 +7,8 @@ including its unit system: the wire format records units, never a system.
 
 from __future__ import annotations
 
+__lazy_modules__ = ["json", "numpy"]
+
 import json
 import re
 from collections.abc import Iterable, Mapping

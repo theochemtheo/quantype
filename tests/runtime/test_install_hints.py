@@ -10,13 +10,13 @@ from __future__ import annotations
 import contextlib
 import importlib
 import sys
+from importlib.machinery import ModuleSpec
 from typing import TYPE_CHECKING
 
 import pytest
 
 if TYPE_CHECKING:
     from collections.abc import Generator
-    from importlib.machinery import ModuleSpec
     from types import ModuleType
 
 
@@ -85,6 +85,19 @@ class _ModuleBlocker:
         return None
 
 
+class _Findable:
+    """A meta-path finder that reports one module as installed without loading it."""
+
+    def __init__(self, name: str) -> None:
+        self._name = name
+
+    def find_spec(
+        self, fullname: str, path: object = None, target: ModuleType | None = None
+    ) -> ModuleSpec | None:
+        del path, target
+        return ModuleSpec(fullname, None) if fullname == self._name else None
+
+
 @pytest.mark.parametrize(
     ("root", "adapter"), [("jax", "quantype.ujax"), ("torch", "quantype.utorch")]
 )
@@ -97,14 +110,20 @@ def test_other_missing_modules_are_not_reported_as_the_extra(
         for name in (adapter, internal)
         if name in sys.modules
     }
-    blocker = _ModuleBlocker(internal)
-    sys.meta_path.insert(0, blocker)
+    # utorch looks for torch before importing its adapter, so torch must be
+    # findable for the adapter's own failure to surface in tiers without it.
+    finders: list[_ModuleBlocker | _Findable] = [
+        _ModuleBlocker(internal),
+        _Findable(root),
+    ]
+    sys.meta_path[:0] = finders
     try:
         with pytest.raises(ModuleNotFoundError) as raised:
             importlib.import_module(adapter)
         assert raised.value.name == internal
     finally:
-        sys.meta_path.remove(blocker)
+        for finder in finders:
+            sys.meta_path.remove(finder)
         for name in (adapter, internal):
             sys.modules.pop(name, None)
         sys.modules.update(saved)

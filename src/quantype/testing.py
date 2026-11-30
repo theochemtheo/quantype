@@ -8,6 +8,8 @@ NumPy, JAX and Torch storage all work, including tensors that require gradients.
 
 from __future__ import annotations
 
+__lazy_modules__ = ["numpy"]
+
 from typing import TYPE_CHECKING, Any, Literal, TypeGuard, cast
 
 import numpy as np

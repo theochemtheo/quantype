@@ -6,6 +6,24 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Python 3.15 and free-threaded 3.15t are supported and tested in CI.
+
+### Changed
+
+- The `torch` extra requires torch 2.15.0 or newer. The torch 2.14 wheels for
+  Python 3.15 on macOS and Windows were built against pre-release CPython
+  headers and crash at interpreter exit.
+- On Python 3.15, `quantype.serialization`, `quantype.testing`, and
+  `quantype.utorch` defer NumPy and torch until first use via
+  `__lazy_modules__`, as does defining a Pydantic model with a quantity field.
+  On an M-series Mac, `import quantype.utorch` takes 13 ms instead of 420 ms,
+  and `import quantype.serialization` 13 ms instead of 33 ms. An installed but
+  broken torch now fails at first use rather than at import; a missing torch
+  still raises the install hint at import. Earlier Pythons import eagerly as
+  before.
+
 ## [0.5.0] - 2026-11-30
 
 ### Added
