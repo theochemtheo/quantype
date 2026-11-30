@@ -525,7 +525,7 @@ class Quantity[K, V, S: AnySystem]:
 
         ``Length.from_value(raw, SI)`` takes ``raw`` as meters. Nothing checks
         that, and the storage is kept. Without a system there are no raw
-        numbers, so construct from a unit instead.
+        numbers; ``from_magnitude(raw, unit)`` wraps numbers in a unit.
         """
         if getattr(cls, "_semantic", None) is None:
             raise TypeError("from_value requires a named quantity class")
@@ -564,8 +564,9 @@ class Quantity[K, V, S: AnySystem]:
         _check_raw(value, "from_magnitude needs")
         stored = cast("Unit[Any]", storage_map(unit, NoSystem)[2])
         if stored is not unit:
+            target = stored.symbol if unit.offset else "plain numbers"
             raise ValueError(
-                f"Magnitudes in {unit.symbol} are stored in {stored.symbol}, so "
+                f"Magnitudes in {unit.symbol} are stored as {target}, so "
                 "from_magnitude can't keep them; construct with "
                 f"{cls.__name__}[...](raw, unit), which converts"
             )

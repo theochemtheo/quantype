@@ -120,16 +120,18 @@ def test_from_magnitude_rejects_a_unit_of_another_kind() -> None:
 
 
 @pytest.mark.parametrize(
-    ("cls", "unit"),
+    ("cls", "unit", "stored"),
     [
-        (Temperature, u.degC),
-        (Dimensionless, Dimensionless.unit_named("nm/Å")),
+        (Temperature, u.degC, "K"),
+        (Dimensionless, Dimensionless.unit_named("nm/Å"), "plain numbers"),
     ],
 )
 def test_from_magnitude_rejects_units_that_store_in_another_unit(
-    cls: type[Quantity[Any, Any, Any]], unit: Unit[Any]
+    cls: type[Quantity[Any, Any, Any]], unit: Unit[Any], stored: str
 ) -> None:
-    with pytest.raises(ValueError, match=r"construct with \w+\[\.\.\.\]\(raw, unit\)"):
+    with pytest.raises(
+        ValueError, match=rf"stored as {stored}, .*construct with \w+\[\.\.\.\]"
+    ):
         cls.from_magnitude(np.ones(3), unit)
 
 

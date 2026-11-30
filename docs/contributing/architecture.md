@@ -63,7 +63,7 @@ imports into these modules' top level can break the base-import contract.
 
 Construction converts storage into the requested type, and units into the
 target system; without a system, it keeps the input unit as the storage unit.
-`_wrap`, `from_value`, and `from_magnitude` preserve raw objects already in a system's units or a named unit. Arithmetic uses
-backend operators. `host_array` intentionally detaches and transfers only at
+`_wrap`, `from_value`, and `from_magnitude` preserve raw objects already in a
+system's units or a named unit. Arithmetic uses backend operators. `host_array` intentionally detaches and transfers only at
 serialization. A change spanning these boundaries needs checks for both values
 and the relevant graph, dtype or storage behavior.

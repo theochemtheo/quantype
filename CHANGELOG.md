@@ -9,8 +9,8 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Added
 
 - `q.to_numpy()` gives the same kind and system with float64 NumPy array
-  storage: the array itself when the storage already is one, and a copy
-  otherwise. Each quantity class's stub declares it as a plain method, so
+  storage: the array itself when the storage already is a float64 NumPy
+  array, and a copy otherwise. Each quantity class's stub declares it as a plain method, so
   `quantype.typing.SupportsToNumpy[B]` reads a class's NumPy form in every
   checker: `def batched[B](value: SupportsToNumpy[B]) -> B` maps
   `Energy[float, S]` to `Energy[npt.NDArray[np.float64], S]`.
@@ -31,7 +31,7 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
-- `from_value` takes about 0.45 µs instead of 1 µs to wrap a float64 NumPy
+- `from_value` takes about 0.5 µs instead of 1 µs to wrap a float64 NumPy
   array or a Python `float`.
 - `from_value` with `NoSystem` points to `from_magnitude`.
 - README and published Python examples are checked by Sybil and doctest, with

@@ -36,8 +36,8 @@ case allocates.
 
 | Route | Keeps the array when |
 | --- | --- |
-| `Length[V](value, unit)` | `value` already has storage `V`, and `unit` has no offset (°C) and isn't a dimensionless composed unit (nm/Å) |
-| `Length[V, S](value, unit)` | `value` already has storage `V`, and `unit` has the scale of `S.unit_for(Length)`, as `u.angstrom` has in `Atomistic` |
+| `Length[V](value, unit)` | `value` already has storage `V`, and `unit` has no offset (°C) and isn't a composed `Dimensionless` unit (nm/Å) |
+| `Length[V, S](value, unit)` | `value` already has storage `V`, and `unit` has no offset and the scale of `S.unit_for(Length)`, as `u.angstrom` has in `Atomistic` |
 | `u.nm(value)`, `value * u.nm` | `value` is a floating array, and `unit` has no offset |
 | `Length.from_value(value, system)` | always |
 | `Length.from_magnitude(value, unit)` | always |
@@ -92,7 +92,8 @@ Python numbers or supported floating NumPy/JAX/Torch storage, and a bound
 `UnitSystem` (not `NoSystem`). It rejects quantities, lists, boolean/complex
 data, and nonfloating array/backend-scalar storage. It does not validate that
 the numbers have the claimed physical units, coerce them, or copy them. Use a
-typed constructor when input storage or units need conversion.
+typed constructor when input storage or units need conversion, and
+[`from_magnitude`](#from_magnitude) for raw numbers in a unit without a system.
 
 ### from_magnitude
 
@@ -115,7 +116,7 @@ assert repr(forces) == repr(Force[npt.NDArray[np.float64]](raw, u.hartree_per_bo
 It accepts the same storage as `from_value`, and keeps a Python `float` or `int`
 as it is. It doesn't check that the numbers are in `unit`. It rejects a unit of
 another kind, and a unit whose magnitudes are stored in another unit: offset
-temperatures (°C) store kelvin and dimensionless composed units (nm/Å) store
+temperatures (°C) store kelvin and composed `Dimensionless` units (nm/Å) store
 plain numbers, so those need a typed constructor, which converts.
 
 ### parse

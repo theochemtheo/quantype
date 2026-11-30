@@ -131,6 +131,7 @@ for field, value, message in invalid_inputs:
 | Numerical data with a known unit and desired storage | `Length[float](data, u.nm)` |
 | The same, stored in another unit system | `Length[float, SI](data, u.nm)` |
 | Trusted raw numbers in a system's units, preserving storage and graphs | `Length.from_value(data, Atomistic)` |
+| Trusted raw numbers in a unit, without a system, preserving storage and graphs | `Length.from_magnitude(data, u.nm)` |
 | External quantity object or scalar string, default storage | `Length.parse(data)` |
 | External data with a particular storage type | `TypeAdapter(Length[np.float32]).validate_python(data)` |
 | Several validated fields | A Pydantic `BaseModel` |
