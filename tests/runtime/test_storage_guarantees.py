@@ -128,11 +128,10 @@ def test_from_magnitude_wraps_a_product_class_in_a_composed_unit() -> None:
 
 
 def test_from_magnitude_keeps_equivalent_reference_product_unit() -> None:
-    kind = TemperaturePerTemperatureDifference
-    unit = kind.unit_named("K/delta_K")
+    unit = TemperaturePerTemperatureDifference.unit_named("K/delta_K")
     raw = _read_only()
-    wrapped = kind.from_magnitude(raw, unit)
-    typed = kind[npt.NDArray[np.float64]](raw, unit)
+    wrapped = TemperaturePerTemperatureDifference.from_magnitude(raw, unit)
+    typed = TemperaturePerTemperatureDifference[npt.NDArray[np.float64]](raw, unit)
     assert wrapped.unit is unit
     assert wrapped.magnitude(unit) is raw
     assert np.all(wrapped == typed)
