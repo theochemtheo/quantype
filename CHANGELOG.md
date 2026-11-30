@@ -6,6 +6,16 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Python 3.15 and free-threaded 3.15t are supported and tested in CI.
+
+### Changed
+
+- The `torch` extra requires torch 2.15.0 or newer. The torch 2.14 wheels for
+  Python 3.15 on macOS and Windows were built against pre-release CPython
+  headers and crash at interpreter exit.
+
 ## [0.5.0] - 2026-11-30
 
 ### Added

@@ -151,9 +151,14 @@ jobs:
             cache-suffix: all-extras
           - python: "3.13"
             cache-suffix: all-extras-3.13
+          - python: "3.15"
+            cache-suffix: all-extras-3.15
           # zensical, in the dev group, has no free-threaded wheel.
           - python: "3.14t"
             cache-suffix: all-extras-3.14t
+            sync: "--no-default-groups --group test --group checkers"
+          - python: "3.15t"
+            cache-suffix: all-extras-3.15t
             sync: "--no-default-groups --group test --group checkers"
     env:
       # An environment variable, unlike --python, reaches every uv command;
@@ -173,7 +178,7 @@ jobs:
           SYNC_ARGS: ${{ matrix.sync }}
       - run: uv run --no-sync pytest tests/runtime README.md docs -n auto --dist=loadfile
         env:
-          PYTHON_GIL: ${{ matrix.python == '3.14t' && '0' || '' }}
+          PYTHON_GIL: ${{ endsWith(matrix.python, 't') && '0' || '' }}
           QUANTYPE_TEST_TIER: full
 
   tiers:

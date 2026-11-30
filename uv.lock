@@ -1185,7 +1185,7 @@ requires-dist = [
     { name = "jax", marker = "extra == 'jax'", specifier = ">=0.11.2" },
     { name = "numpy", specifier = ">=2" },
     { name = "pydantic", specifier = ">=2.0.3" },
-    { name = "torch", marker = "extra == 'torch'", specifier = ">=2.14.0", index = "https://download.pytorch.org/whl/cpu" },
+    { name = "torch", marker = "extra == 'torch'", specifier = ">=2.15.0", index = "https://download.pytorch.org/whl/cpu" },
 ]
 provides-extras = ["jax", "torch"]
 
