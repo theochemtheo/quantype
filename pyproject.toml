@@ -80,7 +80,7 @@ test = [
   "pytest>=9.1.1",
   "pytest-cov>=7.1.0",
   "pytest-xdist>=3.8.0",
-  "ruff>=0.16.9",
+  "ruff>=0.17.6",
   "sybil>=10.1.0",
 ]
 
