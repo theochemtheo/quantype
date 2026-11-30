@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import sys
 from collections.abc import Callable
-from typing import Any, cast
+from types import ModuleType
+from typing import TYPE_CHECKING, Any, cast
 
 import numpy as np
 import numpy.typing as npt
@@ -23,8 +25,15 @@ from quantype import (
     u,
 )
 from quantype.catalogue import builtin_catalogue
-from quantype.products import LengthEnergy, LengthTime
+from quantype.products import (
+    LengthEnergy,
+    LengthTime,
+    TemperaturePerTemperatureDifference,
+)
 from quantype.systems import ASE, SI, Atomistic, NoSystem
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 IN_PLACE = (
     "__iadd__",
@@ -54,6 +63,15 @@ def test_from_value_keeps_the_array_it_is_given() -> None:
     ):
         assert forces.value is raw
         assert not forces.value.flags.writeable
+
+
+def test_trusted_scalar_wraps_work_during_numpy_import(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    unit = u.nm
+    monkeypatch.setitem(sys.modules, "numpy", ModuleType("numpy"))
+    assert Length.from_value(2, SI).value == 2
+    assert Length.from_magnitude(2, unit).magnitude() == 2
 
 
 def test_construction_without_a_system_keeps_the_array_it_is_given() -> None:
@@ -107,6 +125,17 @@ def test_from_magnitude_wraps_a_product_class_in_a_composed_unit() -> None:
     assert isinstance(product, LengthTime)
     assert product.unit is unit
     assert product == Length[float](2.0, u.nm) * Time[float](1.0, u.fs)
+
+
+def test_from_magnitude_keeps_equivalent_reference_product_unit() -> None:
+    kind = TemperaturePerTemperatureDifference
+    unit = kind.unit_named("K/delta_K")
+    raw = _read_only()
+    wrapped = kind.from_magnitude(raw, unit)
+    typed = kind[npt.NDArray[np.float64]](raw, unit)
+    assert wrapped.unit is unit
+    assert wrapped.magnitude(unit) is raw
+    assert np.all(wrapped == typed)
 
 
 def test_from_magnitude_rejects_a_quantity() -> None:
@@ -190,6 +219,27 @@ def test_construction_keeps_an_array_when_nothing_converts(
 def test_construction_copies_an_array_it_converts(construct: Construct) -> None:
     raw = _read_only()
     assert not np.shares_memory(_stored(construct(raw)), raw)
+
+
+def test_unit_normalization_can_keep_the_array() -> None:
+    alias = Length.define_unit("lab_angstrom", reference=u.angstrom)
+    unit = Dimensionless.unit_named("lab_angstrom/Å", units=(alias,))
+    raw = _read_only()
+    quantity = Dimensionless[F64](raw, unit, display=False)
+    assert quantity.unit is u.one
+    assert quantity.magnitude() is raw
+    with pytest.raises(ValueError, match="stored as plain numbers"):
+        Dimensionless.from_magnitude(raw, unit)
+
+
+def test_typed_numpy_construction_can_share_an_array_subclass_buffer(
+    tmp_path: Path,
+) -> None:
+    raw = np.memmap(tmp_path / "forces", mode="w+", dtype=np.float64, shape=(3,))
+    stored = Force[F64](raw, u.hartree_per_bohr).magnitude()
+    assert stored is not raw
+    stored[0] = 3.0
+    assert raw[0] == 3.0
 
 
 def test_construction_keeps_an_array_already_in_the_named_storage_type() -> None:
