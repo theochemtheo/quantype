@@ -82,6 +82,33 @@ class Lab(UnitSystem, name="thread-probe"):
 race(lambda: (Lab.unit_for(Force),))
 assert results[0][0].name == "thread-probe:Force"
 """,
+    "kinds while a catalogue registers": """\
+from quantype._internal import _unit
+
+stop = threading.Event()
+errors = []
+
+
+def list_kinds():
+    while not stop.is_set():
+        try:
+            _unit.known_kinds()
+        except RuntimeError as error:
+            errors.append(error)
+            return
+
+
+readers = [threading.Thread(target=list_kinds) for _ in range(4)]
+for reader in readers:
+    reader.start()
+# Stands in for application catalogues registering their kinds.
+for index in range(20_000):
+    _unit._CATALOGUE_UNITS[("probe", index)] = ()
+stop.set()
+for reader in readers:
+    reader.join()
+assert not errors, errors
+""",
     "constants": """\
 from quantype import constants
 

@@ -25,7 +25,10 @@ most one backend, as CI's tier jobs do:
 `uv sync --no-default-groups --group test --extra jax`, then
 `uv run --no-sync pytest tests/runtime README.md docs -rs` (optional-backend tests
 and explicitly backend-dependent examples skip when unavailable). The `dev`
-group includes `test` and `docs`, so a plain `uv sync` includes the site builder.
+group includes `test`, `checkers` (mypy, Pyright, Pyrefly, and ty), and `docs`,
+so a plain `uv sync` includes the type checkers and the site builder. The site
+builder has no free-threaded wheel, so CI's 3.14t job installs only `test` and
+`checkers`: `uv sync --all-extras --no-default-groups --group test --group checkers`.
 The `just test`, `just typecheck`, `just stubcheck`, and `just lint` recipes
 request all extras. `just typecheck` runs the type checkers and the negative
 conformance suite; `just stubcheck` runs mypy's stubtest, which compares every

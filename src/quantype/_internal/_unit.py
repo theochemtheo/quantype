@@ -204,4 +204,7 @@ def units_of(kind: Kind) -> tuple[Unit[Any], ...]:
 def known_kinds() -> tuple[Kind, ...]:
     """Built-in kinds, then kinds of generated catalogues imported so far."""
     builtin = tuple(KINDS.values())
-    return builtin + tuple(kind for kind in _CATALOGUE_UNITS if kind not in builtin)
+    # An application catalogue imported in another thread adds kinds; copy()
+    # holds the dict's lock, where iterating it directly could see it resize.
+    imported = _CATALOGUE_UNITS.copy()
+    return builtin + tuple(kind for kind in imported if kind not in builtin)
