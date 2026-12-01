@@ -73,6 +73,11 @@ class Unit[K]:
         object.__setattr__(self, "_hash", computed)
         return computed
 
+    @override
+    def __getstate__(self) -> dict[str, Any]:
+        # String hashes vary between processes, so the cached hash stays behind.
+        return {key: value for key, value in self.__dict__.items() if key != "_hash"}
+
     def __call__[V](self, value: V) -> Quantity[K, V, Any]:
         """Unit-first construction without a system: stored and shown in this unit.
 

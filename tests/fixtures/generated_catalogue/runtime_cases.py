@@ -1,5 +1,10 @@
 """Run with pytest after generating labquantities in this fixture project."""
 
+import operator
+import pickle
+from concurrent.futures import ProcessPoolExecutor
+from multiprocessing import get_context
+
 import labquantities.numpy as qnp
 import pytest
 from labquantities import (
@@ -126,6 +131,22 @@ def test_serialization_roundtrip() -> None:
     assert u.nm is not original_units.nm
     with pytest.raises(ValueError, match="shadows builtin"):
         Length.parse("2 nm", units=(original_units.nm,))
+
+
+def test_pickle_keeps_the_catalogue() -> None:
+    length = Length[float](2, u.nm)
+
+    restored = pickle.loads(pickle.dumps(length))  # noqa: S301 -- bytes written here
+    unit = pickle.loads(pickle.dumps(u.nm))  # noqa: S301 -- bytes written here
+
+    assert restored == length
+    assert restored + length == 2 * length
+    assert unit.semantic is u.nm.semantic
+    assert unit.semantic is not original_units.nm.semantic
+    with ProcessPoolExecutor(1, mp_context=get_context("spawn")) as pool:
+        scaled = pool.submit(operator.mul, 2.0, u.nm).result()
+    assert type(scaled) is Length
+    assert scaled == length
 
 
 def test_math_preserves_catalogue() -> None:

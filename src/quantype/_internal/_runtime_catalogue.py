@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Any
 
 from quantype._internal._semantics import (
     CATALOGUE_KINDS,
+    CATALOGUES,
     DIMENSIONLESS_KINDS,
     EXPONENTS,
     PRODUCTS,
@@ -21,10 +22,14 @@ if TYPE_CHECKING:
 
 
 class RuntimeCatalogue:
-    def __init__(self, catalogue: Catalogue) -> None:
+    def __init__(self, catalogue: Catalogue, module: str) -> None:
         self.kinds = {
             name: Kind(
-                name, spec.dimensions, spec.canonical_unit, name == "Temperature"
+                name,
+                spec.dimensions,
+                spec.canonical_unit,
+                name == "Temperature",
+                module,
             )
             for name, spec in catalogue.quantities.items()
         }
@@ -35,6 +40,7 @@ class RuntimeCatalogue:
             dict.fromkeys(self.kinds.values(), self.kinds["Dimensionless"])
         )
         CATALOGUE_KINDS[self.kinds["Dimensionless"]] = self.kinds
+        CATALOGUES[module] = self.kinds
         self.units: dict[str, Unit[Any]] = {}
         by_kind: dict[Kind, list[Unit[Any]]] = {
             kind: [] for kind in self.kinds.values()
