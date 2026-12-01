@@ -2,11 +2,15 @@
 
 from __future__ import annotations
 
+import pickle
 from dataclasses import dataclass
 from importlib import import_module
-from typing import Literal, override
+from typing import TYPE_CHECKING, Literal, override
 
 from quantype._internal._registry import POWERS, QUANTITIES, RELATIONS, close_relations
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 
 @dataclass(frozen=True, eq=False)
@@ -17,10 +21,24 @@ class Kind:
     dimensions: tuple[int, ...]
     canonical_unit: str
     affine: bool = False
+    # The generated catalogue module that registers this kind; None if built in.
+    catalogue: str | None = None
 
     @override
     def __str__(self) -> str:
         return self.name
+
+    @override
+    def __reduce__(
+        self,
+    ) -> tuple[Callable[[str | None, str], Kind], tuple[str | None, str]]:
+        # Kinds compare by identity, so a copy must be the registered instance,
+        # not a new kind of the same name that equals nothing.
+        if CATALOGUES.get(self.catalogue, {}).get(self.name) is not self:
+            raise pickle.PicklingError(
+                f"Cannot pickle the {self.name} kind: no catalogue registers it"
+            )
+        return registered_kind, (self.catalogue, self.name)
 
 
 @dataclass(frozen=True)
@@ -56,6 +74,19 @@ DIMENSIONLESS_KINDS = dict.fromkeys(KINDS.values(), KINDS["Dimensionless"])
 # Each catalogue's kinds by name, keyed by its dimensionless kind, so a function
 # can name the Angle or Dimensionless of its operand's own catalogue.
 CATALOGUE_KINDS: dict[Kind, dict[str, Kind]] = {KINDS["Dimensionless"]: KINDS}
+# Each catalogue's kinds by name, keyed by its generated module, for unpickling.
+CATALOGUES: dict[str | None, dict[str, Kind]] = {None: KINDS}
+
+
+def registered_kind(catalogue: str | None, name: str) -> Kind:
+    """The kind ``name`` of a catalogue, importing its module if needed."""
+    if catalogue is not None and catalogue not in CATALOGUES:
+        import_module(catalogue)
+    try:
+        return CATALOGUES[catalogue][name]
+    except KeyError as exc:
+        source = "the built-in catalogue" if catalogue is None else catalogue
+        raise LookupError(f"{source} has no {name} kind") from exc
 
 
 def named_kind(semantic: Semantic, name: str) -> Kind:

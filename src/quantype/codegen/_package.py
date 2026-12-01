@@ -33,7 +33,7 @@ def package_outputs(catalogue: Catalogue, package: str) -> dict[str, str]:
         "from quantype.catalogue import Catalogue\n"
         "from quantype._internal._registry import QuantitySpec, UnitSpec, unit_specs\n"
         "from quantype._internal._runtime_catalogue import RuntimeCatalogue\n"
-        f"runtime = RuntimeCatalogue(Catalogue({dict(catalogue.quantities)!r}, {{{units}}}, {dict(catalogue.relations)!r}, {dict(catalogue.powers)!r}))\n"
+        f"runtime = RuntimeCatalogue(Catalogue({dict(catalogue.quantities)!r}, {{{units}}}, {dict(catalogue.relations)!r}, {dict(catalogue.powers)!r}), __name__)\n"
     )
     jax_runtime = (
         "from quantype.ujax import grad as grad, hessian as hessian, jit as jit, value_and_grad as value_and_grad, vmap as vmap, _register_quantity\n"

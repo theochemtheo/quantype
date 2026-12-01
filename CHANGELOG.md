@@ -23,6 +23,17 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   broken torch now fails at first use rather than at import; a missing torch
   still raises the install hint at import. Earlier Pythons import eagerly as
   before.
+- Generated application catalogues record their module, so packages generated
+  by an earlier version must be regenerated.
+
+### Fixed
+
+- Units and quantities that pass through `pickle` or `copy.deepcopy`, as in
+  `multiprocessing`, PyTorch `DataLoader` workers or `joblib` caches, keep their
+  kind. They used to come back with a new kind that equaled nothing, so
+  equality returned `False` and conversion and arithmetic with unpickled
+  quantities failed. An application catalogue's kinds come back as that
+  catalogue's, not the built-in kinds of the same name.
 
 ## [0.5.0] - 2026-11-30
 

@@ -302,6 +302,7 @@ def test_unrendered_product_modules_are_stale_and_removed(
     [
         "physical_algebra",
         "serialization_roundtrip",
+        "pickle_keeps_the_catalogue",
         "math_preserves_catalogue",
         "temperature_difference",
         "structural_reciprocals",
