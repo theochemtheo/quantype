@@ -1,12 +1,12 @@
 # Generated-catalogue example project
 
-`tests/runtime/test_codegen.py` copies this directory into a temporary project
-and generates `labquantities` beside these files. The generated package is not
+The root `conftest.py` copies this directory into a temporary project and
+generates `labquantities` beside these files. The generated package is not
 checked in or imported into the parent pytest process.
 
 - `consumer.py` contains the `assert_type` contract checked independently by
   mypy, Pyright, Pyrefly, and ty. `pyproject.toml` supplies strict checker
-  settings; mypy receives `--strict` on the command line.
+  settings.
 - `runtime_cases.py` contains ordinary pytest assertions for the generated API.
 - `jax_example.py` and `torch_example.py` exercise each optional adapter
   separately.
@@ -19,5 +19,6 @@ registrations.
 
 These source files are formatted and linted normally. Static conformance runs on
 `consumer.py` in the generated project, not against an absent package in this
-source directory. Ruff is required only for tests that generate files; a missing
-checker or optional backend skips only its own test.
+source directory, from `tests/typing/test_generated_consumer.py`. A missing
+checker fails that test, which only `just typecheck` runs; a missing optional
+backend skips only its own test in `tests/runtime/test_generated_package.py`.

@@ -117,6 +117,7 @@ files = [
   "src",
   "tests/runtime",
   "tests/typing/positive",
+  "tests/typing/test_generated_consumer.py",
 ]
 strict = true
 extra_checks = true
@@ -134,6 +135,7 @@ project-includes = [
   "src",
   "tests/runtime",
   "tests/typing/positive",
+  "tests/typing/test_generated_consumer.py",
 ]
 search-path = ["src", "."]
 
@@ -145,6 +147,7 @@ include = [
   "src",
   "tests/runtime",
   "tests/typing/positive",
+  "tests/typing/test_generated_consumer.py",
 ]
 exclude = [
   "**/node_modules",
@@ -183,16 +186,15 @@ flake8-tidy-imports = { "ban-relative-imports" = "all" }
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "PLR2004", "INP001"]
-"scripts/check_mypy.py" = ["INP001"]
 "scripts/generate.py" = ["INP001"]
 "scripts/generate_codata.py" = ["INP001"]
 "scripts/generate_docs.py" = ["INP001"]
 "scripts/benchmark_constants.py" = ["INP001"]
 "src/quantype/_internal/_unit.pyi" = ["ANN401"]
-"scripts/check_typing.py" = ["INP001", "T201"]
 "scripts/docs.py" = ["INP001", "T201"]
 "scripts/docs_metadata.py" = ["INP001"]
 "scripts/check_site.py" = ["INP001", "T201"]
+"scripts/typecheck.py" = ["INP001", "T201"]
 # Numerical dispatch is deliberately dynamic and backend imports stay lazy.
 "src/quantype/core.py" = ["ANN401", "PLC0415", "SLF001"]
 # Methods for unnamed products return the caller's class through a type variable
@@ -214,6 +216,7 @@ include = [
   "src",
   "tests/runtime",
   "tests/typing/positive",
+  "tests/typing/test_generated_consumer.py",
 ]
 exclude = ["notes"]
 

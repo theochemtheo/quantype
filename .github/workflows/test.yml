@@ -15,6 +15,78 @@ permissions:
   contents: read
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      code: ${{ steps.decide.outputs.code }}
+    steps:
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        id: filter
+        if: github.event_name == 'pull_request'
+        with:
+          predicate-quantifier: every
+          # Only files nothing but lint and docs reads. Sybil executes README.md
+          # and the published guides, so those stay code; test_doc_examples.py
+          # fails if an exclusion here covers a document Sybil collects.
+          filters: |
+            code:
+              - '**'
+              - '!AGENTS.md'
+              - '!CHANGELOG.md'
+              - '!CLAUDE.md'
+              - '!RELEASING.md'
+              - '!.agents/**'
+              - '!.claude/**'
+              - '!.github/**/*.md'
+              - '!.github/ISSUE_TEMPLATE/**'
+              - '!docs/contributing/**'
+              - '!docs/decisions/**'
+              - '!docs/design/**'
+              - '!docs/proposals/**'
+              - '!docs/fonts/**'
+              - '!docs/javascripts/**'
+              - '!docs/stylesheets/**'
+      # main only accepts merges of pull requests that passed against an
+      # up-to-date base, so a push repeats tests already run on its tree. Rerun
+      # them only when the push changes the environment or cache keys.
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        if: github.event_name == 'push'
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        id: environment
+        if: github.event_name == 'push'
+        continue-on-error: true
+        with:
+          base: ${{ github.ref }}
+          filters: |
+            environment:
+              - .python-version
+              - pyproject.toml
+              - uv.lock
+              - '.github/workflows/**'
+      - id: decide
+        env:
+          EVENT: ${{ github.event_name }}
+          CODE: ${{ steps.filter.outputs.code }}
+          ENVIRONMENT: ${{ steps.environment.outputs.environment }}
+          ENVIRONMENT_OUTCOME: ${{ steps.environment.outcome }}
+        run: |
+          case "$EVENT" in
+            pull_request) code="$CODE" ;;
+            # A failed comparison runs everything.
+            push)
+              if [ "$ENVIRONMENT_OUTCOME" = success ]; then code="$ENVIRONMENT"; else code=true; fi
+              ;;
+            *) code=true ;;
+          esac
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+
   lint:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -33,12 +105,20 @@ jobs:
 
   typecheck:
     name: ${{ matrix.recipe }}
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        recipe: [typecheck, stubcheck]
+        # Each mypy parser takes several minutes; ty and pyrefly take seconds.
+        recipe:
+          - typecheck ty pyrefly
+          - typecheck mypy-standard
+          - typecheck mypy-native
+          - typecheck pyright
+          - stubcheck
     steps:
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
         with:
@@ -49,7 +129,8 @@ jobs:
           cache-suffix: all-extras
           save-cache: false
       - run: uv sync --locked --all-extras
-      - run: uv run just "$RECIPE"
+      # Unquoted, so the recipe's checker arguments split into words.
+      - run: uv run just $RECIPE
         env:
           RECIPE: ${{ matrix.recipe }}
 
@@ -71,6 +152,9 @@ jobs:
           QUANTYPE_TEST_TIER: full
 
   coverage:
+    needs: changes
+    # Pushes to main always publish the badge and save this job's cache.
+    if: needs.changes.outputs.code == 'true' || github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -139,6 +223,8 @@ jobs:
 
   python-versions:
     name: python-versions (${{ matrix.python }})
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
@@ -176,13 +262,15 @@ jobs:
       - run: uv sync --locked --all-extras $SYNC_ARGS
         env:
           SYNC_ARGS: ${{ matrix.sync }}
-      - run: uv run --no-sync pytest tests/runtime README.md docs -n auto --dist=loadfile
+      - run: uv run --no-sync pytest tests/runtime README.md docs -n auto --dist=loadfile --durations=20
         env:
           PYTHON_GIL: ${{ endsWith(matrix.python, 't') && '0' || '' }}
           QUANTYPE_TEST_TIER: full
 
   tiers:
     name: tiers (${{ matrix.tier }})
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
@@ -207,11 +295,13 @@ jobs:
       - run: uv sync --locked --no-default-groups --group test $SYNC_ARGS
         env:
           SYNC_ARGS: ${{ matrix.sync }}
-      - run: uv run --no-sync pytest tests/runtime README.md docs
+      - run: uv run --no-sync pytest tests/runtime README.md docs -n auto --dist=loadfile --durations=20
         env:
           QUANTYPE_TEST_TIER: ${{ matrix.tier }}
 
   minimum-core:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -225,12 +315,13 @@ jobs:
           save-cache: ${{ github.ref == 'refs/heads/main' }}
       - run: uv venv --python 3.12
       - run: uv pip install . --group test 'numpy==2.0.0' 'pydantic==2.0.3'
-      - run: uv run --no-sync pytest tests/runtime README.md docs
+      - run: uv run --no-sync pytest tests/runtime README.md docs -n auto --dist=loadfile --durations=20
         env:
           QUANTYPE_TEST_TIER: base
 
   test-gate:
     needs:
+      - changes
       - lint
       - typecheck
       - docs
@@ -246,9 +337,15 @@ jobs:
       - name: Require every test job to pass or be skipped
         env:
           RESULTS: ${{ join(needs.*.result, ' ') }}
+          CHANGES_RESULT: ${{ needs.changes.result }}
           DOCS_RESULT: ${{ needs.docs.result }}
         run: |
           echo "test job results: $RESULTS"
+          # The test jobs skip when change detection fails, which must not pass.
+          if [ "$CHANGES_RESULT" != success ]; then
+            echo "::error::change detection did not pass ($CHANGES_RESULT)"
+            exit 1
+          fi
           if [ "$DOCS_RESULT" != success ]; then
             echo "::error::documentation checks did not pass ($DOCS_RESULT)"
             exit 1

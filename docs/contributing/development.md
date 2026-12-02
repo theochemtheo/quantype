@@ -31,12 +31,14 @@ The site builder has no free-threaded wheel, so CI's 3.14t and 3.15t jobs
 install only `test` and `checkers`:
 `uv sync --all-extras --no-default-groups --group test --group checkers`. The
 `just test`, `just typecheck`, `just stubcheck`, and `just lint` recipes request
-all extras. `just typecheck` runs the type checkers and the negative conformance
-suite; `just stubcheck` runs mypy's stubtest, which compares every stub with the
-runtime and takes about a minute, so run it when stubs or the generator change.
-CI runs both. To install the repository's commit hooks, run `uv run just setup`.
-The Ruff formatting hook also formats Python fences in Markdown. Ruff linting
-remains scoped to Python files.
+all extras. `just typecheck` runs each type checker on the project, on the
+negative conformance fixture, and on a generated catalogue's consumer; name
+checkers to run a subset, such as `just typecheck mypy-native`, as CI's
+per-checker jobs do. `just stubcheck` runs mypy's stubtest, which compares every
+stub with the runtime and takes about a minute, so run it when stubs or the
+generator change. CI runs both. To install the repository's commit hooks, run
+`uv run just setup`. The Ruff formatting hook also formats Python fences in
+Markdown. Ruff linting remains scoped to Python files.
 
 [rumdl](https://github.com/rvben/rumdl) lints every Markdown file with the rules
 in `.rumdl.toml`: GitHub-flavored Markdown, with MkDocs extensions under
@@ -46,6 +48,23 @@ pre-commit hook rewrap paragraphs with long lines. Generated pages, such as
 
 `just lint` runs [zizmor](https://github.com/zizmorcore/zizmor) offline against
 the GitHub Actions workflows; the pre-commit hook checks workflow changes too.
+
+On pull requests, the `changes` job in `test.yml` skips the type-checking and
+test jobs when every changed file is prose that only lint and the site build
+read: contributor and design documents, agent skills, GitHub templates, and
+root files such as `CHANGELOG.md`. `lint` and `docs` always run, and
+`test-gate`, the one required check, accepts the skipped jobs. A test in
+`tests/runtime/test_doc_examples.py` fails if the filter would skip a document
+Sybil executes.
+
+`main` accepts only merges of pull requests that passed against an up-to-date
+base, so a push to `main` runs only `lint`, `docs`, and `coverage`, which
+publishes the README badge. A push that changes `uv.lock`, `pyproject.toml`,
+`.python-version`, or a workflow runs everything, which also saves every job's
+cache under its new key. Each Monday the `weekly` workflow dispatches a full
+`test` run of `main`'s tip, unless a run on that commit has its Python-version
+jobs running, passed, or failed; it waits for change detection to decide any
+run still in progress. Dispatching `test` by hand always runs everything.
 
 ## Package layout
 
@@ -225,7 +244,8 @@ for feedback and obtain complete-site approval before opening a PR.
 ### Publication remains disabled
 
 PRs and code-only changes run required documentation checks. The Pages workflow
-checks a `main` revision before uploading its SHA-named production artifact.
+builds a `main` revision and checks the built site before uploading its
+SHA-named production artifact.
 Only deployment has Pages/OIDC write permissions. Upload and deployment require
 the repository variable `QUANTYPE_PAGES_ENABLED` to equal `true`; leave it unset
 until publication is explicitly authorized. Enabling repository Pages or

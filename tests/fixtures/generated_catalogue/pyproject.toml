@@ -1,3 +1,13 @@
+[tool.mypy]
+strict = true
+follow_imports = "silent"
+
+# follow_imports hides the generated package's errors anyway; ignoring them
+# also skips checking its ~1,900 stub modules, most of mypy's time here.
+[[tool.mypy.overrides]]
+module = "labquantities.*"
+ignore_errors = true
+
 [tool.pyrefly]
 preset = "strict"
 project-includes = ["consumer.py"]

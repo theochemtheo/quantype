@@ -1,8 +1,9 @@
-"""Collect README and published user-documentation examples with Sybil."""
+"""Collect documentation examples with Sybil; generate the shared catalogue."""
 
 import ast
 import os
 import re
+import shutil
 import sys
 import tomllib
 from collections.abc import Iterator
@@ -11,14 +12,19 @@ from importlib.util import find_spec
 from pathlib import Path
 from typing import cast
 
+import numpy as np
 import pytest
 from sybil import Document, Example, Region, Sybil
 from sybil.parsers.markdown import PythonCodeBlockParser, SkipParser
 from sybil.typing import Evaluator
 
+from quantype.catalogue import Catalogue, QuantitySpec, UnitSpec, builtin_catalogue
+from quantype.codegen import generate
+
 pytest_plugins = ("pytester",)
 
 ROOT = Path(__file__).resolve().parent
+GENERATED_PROJECT = ROOT / "tests" / "fixtures" / "generated_catalogue"
 EXCLUDED_PARTS = frozenset(
     {
         "contributing",
@@ -298,3 +304,28 @@ def _documentation_cwd(
     with pytest.MonkeyPatch.context() as monkeypatch:
         monkeypatch.chdir(tmp_path_factory.mktemp("documentation"))
         yield
+
+
+@pytest.fixture(scope="session")
+def catalogue() -> Catalogue:
+    return builtin_catalogue().extend(
+        quantities={
+            "SurfaceTension": QuantitySpec((-2, 1, 0, 0, 0, 0, 0, 0), "surface_tension")
+        },
+        units={
+            "surface_tension": UnitSpec("SurfaceTension"),
+            "lab_sqrt2": UnitSpec("Length", scale=np.sqrt(2.0)),
+            "lab_point": UnitSpec("Temperature", offset=np.float64(1.5)),
+        },
+        relations={("mul", "Pressure", "Length"): "SurfaceTension"},
+    )
+
+
+@pytest.fixture(scope="session")
+def generated_project(
+    tmp_path_factory: pytest.TempPathFactory, catalogue: Catalogue
+) -> Path:
+    project = tmp_path_factory.mktemp("generated_catalogue")
+    shutil.copytree(GENERATED_PROJECT, project, dirs_exist_ok=True)
+    generate(catalogue, project / "labquantities", package="labquantities")
+    return project

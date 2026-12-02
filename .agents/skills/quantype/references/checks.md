@@ -18,7 +18,7 @@ available environment and report skipped coverage.
 | Change | Useful validation |
 | --- | --- |
 | Runtime arithmetic or units | `uv run pytest tests/runtime/test_core.py tests/runtime/test_refactor.py` |
-| Registry or generator | `uv run scripts/generate.py`, then `uv run scripts/generate.py --check`; `uv run pytest tests/runtime/test_codegen.py` |
+| Registry or generator | `uv run scripts/generate.py`, then `uv run scripts/generate.py --check`; `uv run pytest tests/runtime/test_codegen*.py tests/runtime/test_generated_package.py` |
 | Public signatures or inferred algebra | `uv run just typecheck` and `uv run just stubcheck`; generated API changes also need generator freshness and codegen tests |
 | Constructors or storage dispatch | `uv run pytest tests/runtime/test_refactor.py tests/runtime/test_binary_failures.py` |
 | JAX, Torch or import behavior | Relevant `test_autodiff.py` or `test_torch.py`, plus `test_optional_backends.py` and `test_refactor.py` |
@@ -28,10 +28,11 @@ available environment and report skipped coverage.
 
 ## Static conformance
 
-`uv run just typecheck` combines ty, both mypy parsers via
-`scripts/check_mypy.py`, Pyright, Pyrefly, and `scripts/check_typing.py`.
-`uv run just stubcheck` runs mypy stubtest with
-`tests/typing/stubtest_allowlist.txt`.
+`uv run just typecheck` runs `scripts/typecheck.py`, which takes each of ty,
+Pyrefly, both mypy parsers (`mypy-standard`, `mypy-native`), and Pyright through
+the project, the negative fixture, and a generated consumer. Name checkers to
+run a subset: `uv run just typecheck ty pyrefly`. `uv run just stubcheck` runs
+mypy stubtest with `tests/typing/stubtest_allowlist.txt`.
 
 Positive contracts use `assert_type` in `tests/typing/positive/`. Each invalid
 expression in `tests/typing/negative/invalid.py` ends with `# error`; the
@@ -40,10 +41,13 @@ exit unsuccessfully. `tests/typing/probes/extension_operators.py` is an
 investigation fixture with a known operator-fallback limitation, outside the
 passing contract.
 
-Use `scripts/check_mypy.py` for the configured dual-parser run: it separates
-parser caches and places parallel workers' IPC files under `.mypy_cache`.
-`test_codegen.py` runs four-checker consumer conformance in an isolated
-generated project and skips unavailable tools individually.
+The script gives each mypy parser its own cache and places parallel workers' IPC
+files under `.mypy_cache`. mypy 2.4 uses the native parser whenever it runs
+workers, so `mypy-standard` runs without them; calling mypy directly with
+`--no-native-parser` and the configured `num_workers` checks nothing new.
+`tests/typing/test_generated_consumer.py` checks consumers of an isolated
+generated project; a missing checker fails it. The runtime suite doesn't collect
+it, so run it through `just typecheck`.
 
 ## Wider checks
 
