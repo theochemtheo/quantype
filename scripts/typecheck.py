@@ -17,27 +17,37 @@ CACHE = ROOT / ".mypy_cache"
 CONFIG = ROOT / "pyproject.toml"
 INVALID = ROOT / "tests/typing/negative/invalid.py"
 CONSUMER = "tests/typing/test_generated_consumer.py::test_generated_consumer"
-PARSERS = {"mypy-standard": "--no-native-parser", "mypy-native": "--native-parser"}
+# mypy 2.4 switches to the native parser whenever it runs parallel workers, so
+# the standard parser runs without them. The project and the invalid fixture
+# share each parser's flags, or mypy discards the cache between them.
+PARSERS = {
+    "mypy-standard": ("--no-native-parser", "--num-workers", "0"),
+    "mypy-native": ("--native-parser",),
+}
 CHECKERS = ("ty", "pyrefly", *PARSERS, "pyright")
+
+
+def _mypy(checker: str, *paths: Path) -> list[str]:
+    # Parallel mypy writes .mypy_worker.*.json IPC status files in its cwd,
+    # independently of --cache-dir. Run it from CACHE to keep them out of ROOT.
+    CACHE.mkdir(exist_ok=True)
+    return [
+        sys.executable,
+        "-m",
+        "mypy",
+        "--config-file",
+        str(CONFIG),
+        *PARSERS[checker],
+        "--cache-dir",
+        str(CACHE / checker.removeprefix("mypy-")),
+        *map(str, paths),
+    ]
 
 
 def _project(checker: str) -> bool:
     if checker in PARSERS:
         files = tomllib.loads(CONFIG.read_text())["tool"]["mypy"]["files"]
-        CACHE.mkdir(exist_ok=True)
-        command = [
-            sys.executable,
-            "-m",
-            "mypy",
-            "--config-file",
-            str(CONFIG),
-            PARSERS[checker],
-            "--cache-dir",
-            str(CACHE / checker.removeprefix("mypy-")),
-            *(str(ROOT / path) for path in files),
-        ]
-        # Parallel mypy writes .mypy_worker.*.json IPC status files in its cwd,
-        # independently of --cache-dir. Keep those transient files out of ROOT.
+        command = _mypy(checker, *(ROOT / path for path in files))
         result = subprocess.run(command, cwd=CACHE, check=False)  # noqa: S603
     elif checker == "pyright":
         # Checking all ~1,800 generated stub modules needs more than Node's
@@ -51,23 +61,12 @@ def _project(checker: str) -> bool:
 
 def _invalid_command(checker: str) -> list[str]:
     if checker in PARSERS:
-        # A single invalid fixture needs no parallel workers (and no IPC files).
-        return [
-            sys.executable,
-            "-m",
-            "mypy",
-            "--strict",
-            "--num-workers",
-            "0",
-            PARSERS[checker],
-            "--cache-dir",
-            str(CACHE / checker.removeprefix("mypy-")),
-        ]
+        return _mypy(checker, INVALID)
     if checker == "ty":
-        return ["ty", "check", "--output-format", "concise"]
+        return ["ty", "check", "--output-format", "concise", str(INVALID)]
     if checker == "pyrefly":
-        return ["pyrefly", "check"]
-    return ["pyright"]
+        return ["pyrefly", "check", str(INVALID)]
+    return ["pyright", str(INVALID)]
 
 
 def _invalid(checker: str) -> bool:
@@ -77,8 +76,8 @@ def _invalid(checker: str) -> bool:
         if line.endswith("# error")
     }
     result = subprocess.run(  # noqa: S603 - fixed repository commands, no shell
-        [*_invalid_command(checker), str(INVALID)],
-        cwd=ROOT,
+        _invalid_command(checker),
+        cwd=CACHE if checker in PARSERS else ROOT,
         text=True,
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,

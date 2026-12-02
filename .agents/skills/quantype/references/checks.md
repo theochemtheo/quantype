@@ -41,10 +41,13 @@ exit unsuccessfully. `tests/typing/probes/extension_operators.py` is an
 investigation fixture with a known operator-fallback limitation, outside the
 passing contract.
 
-The script gives each mypy parser its own cache and places parallel workers'
-IPC files under `.mypy_cache`. `tests/typing/test_generated_consumer.py` checks
-consumers of an isolated generated project; a missing checker fails it. The
-runtime suite doesn't collect it, so run it through `just typecheck`.
+The script gives each mypy parser its own cache and places parallel workers' IPC
+files under `.mypy_cache`. mypy 2.4 uses the native parser whenever it runs
+workers, so `mypy-standard` runs without them; calling mypy directly with
+`--no-native-parser` and the configured `num_workers` checks nothing new.
+`tests/typing/test_generated_consumer.py` checks consumers of an isolated
+generated project; a missing checker fails it. The runtime suite doesn't collect
+it, so run it through `just typecheck`.
 
 ## Wider checks
 
