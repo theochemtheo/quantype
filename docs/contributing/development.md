@@ -47,6 +47,14 @@ pre-commit hook rewrap paragraphs with long lines. Generated pages, such as
 `just lint` runs [zizmor](https://github.com/zizmorcore/zizmor) offline against
 the GitHub Actions workflows; the pre-commit hook checks workflow changes too.
 
+On pull requests, the `changes` job in `test.yml` skips the type-checking and
+test jobs when every changed file is prose that only lint and the site build
+read: contributor and design documents, agent skills, GitHub templates, and
+root files such as `CHANGELOG.md`. `lint` and `docs` always run, and
+`test-gate`, the one required check, accepts the skipped jobs. Pushes to `main`
+run everything. A test in `tests/runtime/test_doc_examples.py` fails if the
+filter would skip a document Sybil executes.
+
 ## Package layout
 
 The top-level `quantype` import provides quantities and `u`; `quantype.units`
@@ -225,7 +233,8 @@ for feedback and obtain complete-site approval before opening a PR.
 ### Publication remains disabled
 
 PRs and code-only changes run required documentation checks. The Pages workflow
-checks a `main` revision before uploading its SHA-named production artifact.
+builds a `main` revision and checks the built site before uploading its
+SHA-named production artifact.
 Only deployment has Pages/OIDC write permissions. Upload and deployment require
 the repository variable `QUANTYPE_PAGES_ENABLED` to equal `true`; leave it unset
 until publication is explicitly authorized. Enabling repository Pages or

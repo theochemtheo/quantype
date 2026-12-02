@@ -1,5 +1,6 @@
 """Regression contracts for Markdown collection and example state."""
 
+import re
 import sys
 from pathlib import Path
 from unittest import SkipTest
@@ -306,3 +307,27 @@ def test_pytest_collection_uses_temporary_cwd_and_restores_it(
     result.assert_outcomes(passed=4)
     assert not (pytester.path / "example.txt").exists()
     assert not (page.parent / "example.txt").exists()
+
+
+def _ci_glob(pattern: str) -> re.Pattern[str]:
+    regex = re.escape(pattern)
+    regex = regex.replace(r"\*\*/", "(?:.*/)?").replace(r"\*\*", ".*")
+    return re.compile(regex.replace(r"\*", "[^/]*"))
+
+
+def test_ci_tests_every_collected_document() -> None:
+    yaml = pytest.importorskip("yaml")
+    workflow = yaml.safe_load(
+        (ROOT / ".github/workflows/test.yml").read_text(encoding="utf-8")
+    )
+    (step,) = (
+        step
+        for step in workflow["jobs"]["changes"]["steps"]
+        if step.get("id") == "filter"
+    )
+    patterns = yaml.safe_load(step["with"]["filters"])["code"]
+    excluded = [_ci_glob(pattern[1:]) for pattern in patterns if pattern[0] == "!"]
+    assert excluded
+    for document in published_documents(ROOT):
+        path = document.relative_to(ROOT).as_posix()
+        assert not any(glob.fullmatch(path) for glob in excluded), path

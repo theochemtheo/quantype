@@ -15,6 +15,41 @@ permissions:
   contents: read
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: read
+    outputs:
+      code: ${{ github.event_name != 'pull_request' || steps.filter.outputs.code == 'true' }}
+    steps:
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        id: filter
+        if: github.event_name == 'pull_request'
+        with:
+          predicate-quantifier: every
+          # Only files nothing but lint and docs reads. Sybil executes README.md
+          # and the published guides, so those stay code; test_doc_examples.py
+          # fails if an exclusion here covers a document Sybil collects.
+          filters: |
+            code:
+              - '**'
+              - '!AGENTS.md'
+              - '!CHANGELOG.md'
+              - '!CLAUDE.md'
+              - '!RELEASING.md'
+              - '!.agents/**'
+              - '!.claude/**'
+              - '!.github/**/*.md'
+              - '!.github/ISSUE_TEMPLATE/**'
+              - '!docs/contributing/**'
+              - '!docs/decisions/**'
+              - '!docs/design/**'
+              - '!docs/proposals/**'
+              - '!docs/fonts/**'
+              - '!docs/javascripts/**'
+              - '!docs/stylesheets/**'
+
   lint:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -33,6 +68,8 @@ jobs:
 
   typecheck:
     name: ${{ matrix.recipe }}
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -71,6 +108,8 @@ jobs:
           QUANTYPE_TEST_TIER: full
 
   coverage:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -139,6 +178,8 @@ jobs:
 
   python-versions:
     name: python-versions (${{ matrix.python }})
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
@@ -183,6 +224,8 @@ jobs:
 
   tiers:
     name: tiers (${{ matrix.tier }})
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
@@ -212,6 +255,8 @@ jobs:
           QUANTYPE_TEST_TIER: ${{ matrix.tier }}
 
   minimum-core:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -231,6 +276,7 @@ jobs:
 
   test-gate:
     needs:
+      - changes
       - lint
       - typecheck
       - docs
@@ -246,9 +292,15 @@ jobs:
       - name: Require every test job to pass or be skipped
         env:
           RESULTS: ${{ join(needs.*.result, ' ') }}
+          CHANGES_RESULT: ${{ needs.changes.result }}
           DOCS_RESULT: ${{ needs.docs.result }}
         run: |
           echo "test job results: $RESULTS"
+          # The test jobs skip when change detection fails, which must not pass.
+          if [ "$CHANGES_RESULT" != success ]; then
+            echo "::error::change detection did not pass ($CHANGES_RESULT)"
+            exit 1
+          fi
           if [ "$DOCS_RESULT" != success ]; then
             echo "::error::documentation checks did not pass ($DOCS_RESULT)"
             exit 1
