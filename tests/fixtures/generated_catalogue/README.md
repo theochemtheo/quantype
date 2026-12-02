@@ -6,7 +6,7 @@ checked in or imported into the parent pytest process.
 
 - `consumer.py` contains the `assert_type` contract checked independently by
   mypy, Pyright, Pyrefly, and ty. `pyproject.toml` supplies strict checker
-  settings; mypy receives `--strict` on the command line.
+  settings.
 - `runtime_cases.py` contains ordinary pytest assertions for the generated API.
 - `jax_example.py` and `torch_example.py` exercise each optional adapter
   separately.

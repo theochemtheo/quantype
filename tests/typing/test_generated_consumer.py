@@ -11,12 +11,11 @@ import pytest
 if TYPE_CHECKING:
     from pathlib import Path
 
-MYPY = ("mypy", "--strict", "--follow-imports=silent")
 COMMANDS = {
     "ty": ("ty", "check"),
     "pyrefly": ("pyrefly", "check"),
-    "mypy-standard": (*MYPY, "--no-native-parser"),
-    "mypy-native": (*MYPY, "--native-parser"),
+    "mypy-standard": ("mypy", "--no-native-parser"),
+    "mypy-native": ("mypy", "--native-parser"),
     "pyright": ("pyright",),
 }
 
