@@ -19,9 +19,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
+      contents: read
       pull-requests: read
     outputs:
-      code: ${{ github.event_name != 'pull_request' || steps.filter.outputs.code == 'true' }}
+      code: ${{ steps.decide.outputs.code }}
     steps:
       - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
         id: filter
@@ -49,6 +50,42 @@ jobs:
               - '!docs/fonts/**'
               - '!docs/javascripts/**'
               - '!docs/stylesheets/**'
+      # main only accepts merges of pull requests that passed against an
+      # up-to-date base, so a push repeats tests already run on its tree. Rerun
+      # them only when the push changes the environment or cache keys.
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        if: github.event_name == 'push'
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        id: environment
+        if: github.event_name == 'push'
+        continue-on-error: true
+        with:
+          base: ${{ github.ref }}
+          filters: |
+            environment:
+              - .python-version
+              - pyproject.toml
+              - uv.lock
+              - '.github/workflows/**'
+      - id: decide
+        env:
+          EVENT: ${{ github.event_name }}
+          CODE: ${{ steps.filter.outputs.code }}
+          ENVIRONMENT: ${{ steps.environment.outputs.environment }}
+          ENVIRONMENT_OUTCOME: ${{ steps.environment.outcome }}
+        run: |
+          case "$EVENT" in
+            pull_request) code="$CODE" ;;
+            # A failed comparison runs everything.
+            push)
+              if [ "$ENVIRONMENT_OUTCOME" = success ]; then code="$ENVIRONMENT"; else code=true; fi
+              ;;
+            *) code=true ;;
+          esac
+          echo "code=$code" >> "$GITHUB_OUTPUT"
 
   lint:
     runs-on: ubuntu-latest
@@ -116,7 +153,8 @@ jobs:
 
   coverage:
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    # Pushes to main always publish the badge and save this job's cache.
+    if: needs.changes.outputs.code == 'true' || github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:

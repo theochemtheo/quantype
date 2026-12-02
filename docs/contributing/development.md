@@ -53,9 +53,18 @@ On pull requests, the `changes` job in `test.yml` skips the type-checking and
 test jobs when every changed file is prose that only lint and the site build
 read: contributor and design documents, agent skills, GitHub templates, and
 root files such as `CHANGELOG.md`. `lint` and `docs` always run, and
-`test-gate`, the one required check, accepts the skipped jobs. Pushes to `main`
-run everything. A test in `tests/runtime/test_doc_examples.py` fails if the
-filter would skip a document Sybil executes.
+`test-gate`, the one required check, accepts the skipped jobs. A test in
+`tests/runtime/test_doc_examples.py` fails if the filter would skip a document
+Sybil executes.
+
+`main` accepts only merges of pull requests that passed against an up-to-date
+base, so a push to `main` runs only `lint`, `docs`, and `coverage`, which
+publishes the README badge. A push that changes `uv.lock`, `pyproject.toml`,
+`.python-version`, or a workflow runs everything, which also saves every job's
+cache under its new key. Each Monday the `weekly` workflow dispatches a full
+`test` run of `main`'s tip, unless a run on that commit has its Python-version
+jobs running, passed, or failed; it waits for change detection to decide any
+run still in progress. Dispatching `test` by hand always runs everything.
 
 ## Package layout
 

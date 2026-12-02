@@ -1,0 +1,53 @@
+name: weekly
+
+# Pushes to main skip tests their pull request already ran, so test main's tip
+# in full once, unless a test run already did.
+on:
+  schedule:
+    - cron: "17 4 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  test-main:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      actions: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          # A run tests in full if its Python-version jobs passed, failed, or
+          # are still going; until change detection finishes, nobody knows.
+          run_state() {
+            gh run view "$1" --json status,jobs --jq '
+              (first(.jobs[] | select(.name == "changes") | .status) // "") as $changes
+              | [.jobs[] | select(.name | startswith("python-versions"))] as $versions
+              | if .status != "completed" and $changes != "completed" then "pending"
+                elif any($versions[]; .conclusion == "success" or .conclusion == "failure" or .status != "completed") then "full"
+                elif .status != "completed" and ($versions | length) == 0 then "pending"
+                else "lean" end'
+          }
+          deadline=$((SECONDS + 600))
+          while :; do
+            pending=false
+            for run in $(gh run list --workflow test.yml --commit "$SHA" --json databaseId --jq '.[].databaseId'); do
+              case "$(run_state "$run")" in
+                full)
+                  echo "test run $run tests $SHA in full"
+                  exit 0
+                  ;;
+                pending) pending=true ;;
+              esac
+            done
+            if [ "$pending" = false ] || [ "$SECONDS" -ge "$deadline" ]; then
+              break
+            fi
+            sleep 15
+          done
+          gh workflow run test.yml --ref main
+          echo "dispatched a full test run of $SHA"
