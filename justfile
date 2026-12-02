@@ -17,13 +17,9 @@ format:
     uv run --all-extras tombi fmt .
     uv run --all-extras rumdl fmt .
 
-typecheck:
-    uv run --all-extras ty check
-    uv run --all-extras scripts/check_mypy.py
-    # Checking all ~1,800 generated stub modules needs more than Node's default heap.
-    NODE_OPTIONS=--max-old-space-size=12288 uv run --all-extras pyright
-    uv run --all-extras pyrefly check
-    uv run scripts/check_typing.py
+# Optionally name checkers: ty, pyrefly, mypy-standard, mypy-native, pyright
+typecheck *checkers:
+    uv run --all-extras scripts/typecheck.py {{ checkers }}
 
 # Runtime/stub agreement via stubtest; slower, so separate from typecheck
 stubcheck:

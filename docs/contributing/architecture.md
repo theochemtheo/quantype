@@ -9,7 +9,7 @@ in
 | --- | --- | --- |
 | Built-in kinds, dimensions, conversions, relations and powers | `src/quantype/_internal/_registry.py` | `test_core.py`, `test_refactor.py`, `test_codegen.py` |
 | Catalogue definition validation and immutable extension | `src/quantype/catalogue.py` | `test_codegen.py` |
-| Source rendering and formatted write/check | `src/quantype/codegen/_render.py`, `_package.py`, `__init__.py`; `scripts/generate.py` | `test_codegen.py`, `scripts/generate.py --check` |
+| Source rendering and formatted write/check | `src/quantype/codegen/_render.py`, `_package.py`, `__init__.py`; `scripts/generate.py` | `test_codegen.py`, `test_codegen_freshness.py`, `scripts/generate.py --check` |
 | Runtime semantic identities and expression trees | `src/quantype/_internal/_semantics.py` | `test_core.py`, `test_validation.py` |
 | Naming products by their factors ([ADR-005](https://github.com/theochemtheo/quantype/blob/main/docs/decisions/ADR-005-products-named-by-factors.md), [ADR-006](https://github.com/theochemtheo/quantype/blob/main/docs/decisions/ADR-006-protocol-dispatch-for-product-stubs.md), [ADR-011](https://github.com/theochemtheo/quantype/blob/main/docs/decisions/ADR-011-constant-product-classes.md)) | `src/quantype/codegen/_table.py` (the table), `codegen/_products.py` (product stubs and `products.py`), `_internal/_products.py` (runtime product classes), `_internal/_semantics.py` (lookups) | `test_naming_table.py`, `tests/typing/positive/products.py` |
 | CODATA editions ([ADR-009](https://github.com/theochemtheo/quantype/blob/main/docs/decisions/ADR-009-vendored-codata-one-edition-per-process.md)) | `src/quantype/codata.py`; generated `_internal/_codata.py` | `test_codata.py` |
@@ -24,7 +24,7 @@ in
 | Reading quantity annotations (`quantity_type`) | `src/quantype/typing.py`; parsing in `_internal/_construction.py` | `test_annotations.py`, `tests/typing/positive/annotations.py` |
 | NumPy forms of quantity types (`to_numpy`, `SupportsToNumpy`; [ADR-015](https://github.com/theochemtheo/quantype/blob/main/docs/decisions/ADR-015-storage-forms-are-plain-methods.md)) | `core.py` and `core.pyi`; generated per class by `codegen/_render.py` and `codegen/_products.py`; protocol in `src/quantype/typing.py` | `test_storage_guarantees.py`, `tests/typing/positive/storage.py` |
 | Optional differentiation | `src/quantype/_internal/_jax.py`, `_torch.py`, re-exported by `ujax.py`, `utorch.py`; generated adjacent stubs | `test_autodiff.py`, `test_torch.py`, `test_optional_backends.py` |
-| Application-catalogue runtime binding | `src/quantype/_internal/_runtime_catalogue.py`, `codegen/_package.py` | `test_codegen.py` and `tests/fixtures/generated_catalogue/` |
+| Application-catalogue runtime binding | `src/quantype/_internal/_runtime_catalogue.py`, `codegen/_package.py` | `test_generated_package.py`, `tests/typing/test_generated_consumer.py`, and `tests/fixtures/generated_catalogue/` |
 | Public imports | `src/quantype/__init__.py` | stubtest, positive typing, runtime imports |
 
 Test filenames in the table live under `tests/runtime/` unless a full path is

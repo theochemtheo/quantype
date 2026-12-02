@@ -79,20 +79,21 @@ Use `assert_type` in `tests/typing/positive/` to specify the actual expected
 result (these files are also executed by `tests/runtime/test_typing_probes.py`),
 and marked expressions in `tests/typing/negative/invalid.py` to specify
 rejection. Every negative line must end with `# error`;
-`scripts/check_typing.py` checks that each checker reports every marked line. It
+`scripts/typecheck.py` checks that each checker reports every marked line. It
 is not enough for a fixture to fail elsewhere.
 
-`uv run just typecheck` runs ty, both mypy parsers, Pyright, Pyrefly, and
-negative conformance; `uv run just stubcheck` runs runtime/stub agreement via
-stubtest. See [checks](../quantype/references/checks.md) for environment details
-and the dual-parser helper. A one-checker pass does not establish the supported
-static contract.
+`uv run just typecheck` runs ty, Pyrefly, both mypy parsers, and Pyright on the
+project, negative conformance, and a generated consumer; `uv run just stubcheck`
+runs runtime/stub agreement via stubtest. See
+[checks](../quantype/references/checks.md) for environment details and running
+one checker. A one-checker pass does not establish the supported static
+contract.
 
 `tests/typing/stubtest_allowlist.txt` contains intentional runtime/stub
 differences. Diagnose a new mismatch before changing the allowlist; use a narrow
 justified entry only for an intentional difference.
 
-Generated API changes also need `tests/runtime/test_codegen.py`, whose isolated
-`consumer.py` exercises all four checkers. Include corresponding runtime
-behavior when changing algebra so checker acceptance cannot hide a runtime
-disagreement.
+Generated API changes also need `tests/typing/test_generated_consumer.py`, whose
+isolated `consumer.py` exercises all four checkers. Include corresponding
+runtime behavior when changing algebra so checker acceptance cannot hide a
+runtime disagreement.

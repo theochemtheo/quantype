@@ -78,9 +78,11 @@ in site-packages, not as local code.
 
 ## Validate actual consumers
 
-`tests/runtime/test_codegen.py` checks invalid definitions, deterministic
-rendering, stale checks without writes, runtime behavior, optional adapters and
-four-checker consumer typing.
+`tests/runtime/test_codegen.py` checks invalid definitions and deterministic
+rendering, `test_codegen_freshness.py` stale checks without writes, and
+`test_generated_package.py` runtime behavior and optional adapters.
+`tests/typing/test_generated_consumer.py` checks consumer typing with all four
+checkers; `just typecheck` runs it.
 
 Its `tests/fixtures/generated_catalogue/` project is copied into a temporary
 directory and generated there. Keep generated packages out of the source fixture
