@@ -224,7 +224,7 @@ jobs:
       - run: uv sync --locked --all-extras $SYNC_ARGS
         env:
           SYNC_ARGS: ${{ matrix.sync }}
-      - run: uv run --no-sync pytest tests/runtime README.md docs -n auto --dist=loadfile
+      - run: uv run --no-sync pytest tests/runtime README.md docs -n auto --dist=loadfile --durations=20
         env:
           PYTHON_GIL: ${{ endsWith(matrix.python, 't') && '0' || '' }}
           QUANTYPE_TEST_TIER: full
@@ -257,7 +257,7 @@ jobs:
       - run: uv sync --locked --no-default-groups --group test $SYNC_ARGS
         env:
           SYNC_ARGS: ${{ matrix.sync }}
-      - run: uv run --no-sync pytest tests/runtime README.md docs
+      - run: uv run --no-sync pytest tests/runtime README.md docs -n auto --dist=loadfile --durations=20
         env:
           QUANTYPE_TEST_TIER: ${{ matrix.tier }}
 
@@ -277,7 +277,7 @@ jobs:
           save-cache: ${{ github.ref == 'refs/heads/main' }}
       - run: uv venv --python 3.12
       - run: uv pip install . --group test 'numpy==2.0.0' 'pydantic==2.0.3'
-      - run: uv run --no-sync pytest tests/runtime README.md docs
+      - run: uv run --no-sync pytest tests/runtime README.md docs -n auto --dist=loadfile --durations=20
         env:
           QUANTYPE_TEST_TIER: base
 
