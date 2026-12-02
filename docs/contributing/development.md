@@ -50,8 +50,9 @@ pre-commit hook rewrap paragraphs with long lines. Generated pages, such as
 the GitHub Actions workflows; the pre-commit hook checks workflow changes too.
 
 On pull requests, the `changes` job in `test.yml` skips the type-checking and
-test jobs when every changed file is prose that only lint and the site build
-read: contributor and design documents, agent skills, GitHub templates, and
+test jobs when every changed file is prose or configuration that only lint and
+the site build read: contributor and design documents, agent skills, GitHub
+templates, `.gitignore`, the rumdl and prek configuration, the licenses, and
 root files such as `CHANGELOG.md`. `lint` and `docs` always run, and
 `test-gate`, the one required check, accepts the skipped jobs. A test in
 `tests/runtime/test_doc_examples.py` fails if the filter would skip a document
