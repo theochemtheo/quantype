@@ -162,6 +162,21 @@ copy of release notes. The preview watches the root file for updates. Use
 absolute repository URLs for source links so they work both on GitHub and in the
 site.
 
+End each entry with a link to its pull request; the pull request links the
+issues it closes:
+
+```markdown
+- Python 3.15 is supported.
+  ([#27](https://github.com/theochemtheo/quantype/pull/27))
+```
+
+Write the full URL inline. A bare `#27` links only in GitHub issues, pull
+requests, and releases, not in the rendered file or the site. Reference-style
+links break the GitHub Release notes, because `scripts/changelog-section.sh`
+copies one version's section without the definitions at the foot of the file.
+The pull request number exists only once the PR is open, so add the link in a
+follow-up commit.
+
 ### Author examples
 
 Use plain, top-level `python` fences for scripts and `>>>` doctest transcripts.
