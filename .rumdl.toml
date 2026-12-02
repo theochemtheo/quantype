@@ -12,9 +12,10 @@ flavor = "gfm"
 
 [per-file-ignores]
 # CLAUDE.md only imports AGENTS.md. A GitHub template becomes the body of an
-# issue or pull request, whose title is separate.
+# issue or pull request, whose title is separate, and GitHub renders that body's
+# line breaks as typed, so reflowing it would leave ragged lines on the site.
 "CLAUDE.md" = ["MD041"]
-".github/**/*.md" = ["MD041"]
+".github/**/*.md" = ["MD013", "MD041"]
 # The site build writes llms.txt next to the page.
 "docs/index.md" = ["MD057"]
 

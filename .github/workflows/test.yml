@@ -29,16 +29,22 @@ jobs:
         if: github.event_name == 'pull_request'
         with:
           predicate-quantifier: every
-          # Only files nothing but lint and docs reads. Sybil executes README.md
-          # and the published guides, so those stay code; test_doc_examples.py
-          # fails if an exclusion here covers a document Sybil collects.
+          # Only files whose changes nothing but lint and docs can notice. Sybil
+          # executes README.md and the published guides, so those stay code;
+          # test_doc_examples.py fails if an exclusion here covers a document
+          # Sybil collects. Every job's build reads the licenses, so lint's
+          # build catches a broken one.
           filters: |
             code:
               - '**'
+              - '!.gitignore'
+              - '!.rumdl.toml'
               - '!AGENTS.md'
               - '!CHANGELOG.md'
               - '!CLAUDE.md'
+              - '!LICENSE-*'
               - '!RELEASING.md'
+              - '!prek.toml'
               - '!.agents/**'
               - '!.claude/**'
               - '!.github/**/*.md'

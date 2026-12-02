@@ -32,6 +32,10 @@ Each kind of information has one home. Link to it rather than restating it.
   ([design principles](docs/contributing/design-principles.md)).
 - Prose uses American spelling, except "catalogue", which follows the API
   ([ADR-012](docs/decisions/ADR-012-american-spelling-except-catalogue.md)).
+- Pull request and issue bodies keep each paragraph and list item on one line.
+  GitHub renders their line breaks as typed, so a body wrapped at 80 columns
+  looks ragged on the site. Follow the
+  [templates](.github/pull_request_template.md) even when passing `--body`.
 - A change that contradicts an accepted decision starts as a proposal in
   `docs/proposals/`; see [decisions](docs/decisions/README.md).
 - `notes/`, where present, is local design history that git ignores and can't
