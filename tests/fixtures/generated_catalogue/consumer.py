@@ -39,6 +39,16 @@ def surface_tension[S: AnySystem](d: Length[float, S]) -> None:
 
 surface_tension(length)
 
+
+def integer_products[S: AnySystem](
+    d: Length[int, S], t: SurfaceTension[int, S]
+) -> None:
+    assert_type(d * (2.0 * u.pascal), SurfaceTension[float, S])
+    assert_type(t / (2.0 * u.m), Pressure[float, S])
+
+
+integer_products(Length.from_value(3, SI), SurfaceTension.from_value(3, SI))
+
 product = length * (3 * u.fs)
 assert_type(product, LengthTime[float])
 assert_type((3 * u.fs) * length, LengthTime[float])

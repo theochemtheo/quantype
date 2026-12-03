@@ -365,11 +365,11 @@ Within a coherent system, arithmetic in `work` needs no conversion; overridden
 kinds still include their fixed scale factors. A literal such as `1.0 * u.nm`
 has no system and adopts `S` in an operation.
 
-For `d: Length[float, S]`, `d / (1.0 * u.fs)` has type `Velocity[float, S]`,
-and `d * (1.0 * u.nm)` has type `Area[float, S]`. An array on the left keeps
-its array storage. This inference applies to scalar unit literals when the
-catalogue defines the product or quotient. For other cases, such as a
-composite right operand, explicitly match its system:
+For `d: Length[float, S]` or `d: Length[int, S]`, `d / (1.0 * u.fs)` has
+type `Velocity[float, S]`, and `d * (1.0 * u.nm)` has type `Area[float, S]`.
+An array on the left keeps its array storage. This inference applies to scalar
+unit literals when the catalogue defines the product or quotient. For other
+cases, such as a composite right operand, explicitly match its system:
 `d / ((1.0 * u.fs) ** 2).to_system(d.system)`.
 
 `raw_cutoff` rejects a length without a system. mypy reports

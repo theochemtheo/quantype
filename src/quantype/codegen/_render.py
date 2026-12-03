@@ -320,12 +320,14 @@ def multiplicative_stubs(name: str, catalogue: Catalogue, table: Table) -> str:
         else:
             # Pyright cannot infer S through a scalar literal's protocol member.
             # Only catalogue relations get direct overloads, not every factor pair.
-            signatures.extend(
-                f"def {method}(self, other: {right}[float, NoSystem], /) -> {result}[V, S]: ..."
-                for right in catalogue.quantities
-                if (result := catalogue.algebra.get((operation, name, right)))
-                is not None
-            )
+            for right in catalogue.quantities:
+                result = catalogue.algebra.get((operation, name, right))
+                if result is not None:
+                    literal = f"other: {right}[float, NoSystem], /"
+                    signatures += [
+                        f"def {method}(self: {name}[int, S], {literal}) -> {result}[float, S]: ...",
+                        f"def {method}(self, {literal}) -> {result}[V, S]: ...",
+                    ]
         signatures += [
             f"def {method}[R](self: {name}[float, S], other: {protocol}{name}F[S, R], /) -> R: ...",
             f"def {method}[R](self, other: {protocol}{name}[{name}[V, S], R], /) -> R: ...",

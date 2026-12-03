@@ -187,6 +187,18 @@ assert_type(x_si.__hash__, None)
 grid = Length[npt.NDArray[np.float64]](np.ones(3), u.nm)
 
 
+def integer_literals_adopt[S: UnitSystem](d: Length[int, S]) -> None:
+    velocity = assert_type(d / (2.0 * u.s), Velocity[float, S])
+    area = assert_type(d * (2.0 * u.m), Area[float, S])
+    assert type(velocity.value) is float
+    assert type(area.value) is float
+
+
+integer_length = Length.from_value(3, SI)
+integer_literals_adopt(integer_length)
+assert_type(integer_length / (2.0 * u.s), Velocity[float, SI])
+
+
 def array_literals_adopt[S: AnySystem](d: Length[npt.NDArray[np.float64], S]) -> None:
     assert_type(d * (1.0 * u.nm), Area[npt.NDArray[np.float64], S])
     velocity = assert_type(d / (1.0 * u.fs), Velocity[npt.NDArray[np.float64], S])
