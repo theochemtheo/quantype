@@ -70,7 +70,9 @@ def test_trusted_scalar_wraps_work_during_numpy_import(
 ) -> None:
     unit = u.nm
     monkeypatch.setitem(sys.modules, "numpy", ModuleType("numpy"))
-    assert Length.from_value(2, SI).value == 2
+    length = Length.from_value(2, SI)
+    assert length.value == 2
+    assert (length * length).value == 4
     assert Length.from_magnitude(2, unit).magnitude() == 2
     assert (unit(1.0) + u.angstrom(1.0)).magnitude(unit) == 1.1
 

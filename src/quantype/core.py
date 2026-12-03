@@ -284,7 +284,7 @@ def _product(
     if (
         type(raw) is not float
         and (numpy := sys.modules.get("numpy")) is not None
-        and isinstance(raw, numpy.generic)
+        and isinstance(raw, getattr(numpy, "generic", ()))
         and (
             isinstance(left._value, numpy.ndarray)
             or isinstance(right._value, numpy.ndarray)
