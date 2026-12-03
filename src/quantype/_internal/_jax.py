@@ -147,9 +147,6 @@ def _stored_jax_quantity(value: object) -> TypeGuard[_Quantity]:
         and value._storage is not None
         and isinstance(value._value, jax.Array)
         and jnp.issubdtype(value._value.dtype, jnp.floating)
-        # A weakly typed scalar in reference units stays weak; converting
-        # its storage strengthens it. Don't merge those JAX signatures.
-        and not (value._value.weak_type and value._storage.scale == 1)
     )
 
 
@@ -164,7 +161,7 @@ def _pack_donations(
         if _is_quantity(leaf):
             storage = leaf._storage
             assert storage is not None  # noqa: S101 -- selected by is_leaf
-            scale = storage.scale
+            scale = float(storage.scale)
             fields.append((i, leaf._semantic))
             factor = scale if scale >= 1 else 1 / scale
             if factor > maximum:
@@ -181,12 +178,15 @@ def _align(raw: jax.Array, factor: float, direction: int) -> jax.Array:
     # Match the ordinary conversion: leave identity values untouched (even
     # subnormals); otherwise work in JAX's available precision, then cast back.
     dtype = jnp.result_type(float)
+    if raw.weak_type or raw.dtype == dtype:
+        # A cast to the same explicit dtype would strengthen a weak scalar.
+        return _jax.lax.switch(
+            direction, (lambda: raw, lambda: raw * factor, lambda: raw / factor)
+        )
     return _jax.lax.switch(
         direction,
         (
-            # Identity is only selected for strongly typed inputs. Give all
-            # branches the converted (strong) signature even for a weak raw.
-            lambda: raw.astype(raw.dtype),
+            lambda: raw,
             lambda: (raw.astype(dtype) * factor).astype(raw.dtype),
             lambda: (raw.astype(dtype) / factor).astype(raw.dtype),
         ),
@@ -232,6 +232,8 @@ def jit[**P, T](
     def donating(*args: P.args, **kwargs: P.kwargs) -> T:
         if last >= len(args):
             raise ValueError(f"Donated argument {last} must be supplied positionally")
+        if jax.config.jax_disable_jit:
+            return fun(*args, **kwargs)
         raw, scales, spec = _pack_donations(tuple(args[i] for i in positions))
         rest: list[Any] = list(args)
         for position in positions:

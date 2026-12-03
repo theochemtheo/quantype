@@ -110,9 +110,10 @@ inside the compiled kernel. The scale and multiply/divide direction are dynamic:
 for the same JAX dtype, shape and weak-type signature, changing only the storage
 or display unit does not require another trace. A nonidentity conversion works
 in float64 with x64 enabled, otherwise float32, then restores the storage dtype.
-Like ordinary conversion, this can strengthen a weakly typed scalar; an identity
-conversion leaves it weak. Factors outside working precision raise `ValueError`.
-The model sees the same kind, system and units as in ordinary `jax.jit`. Bound
+A weakly typed scalar stays weak. Factors outside working precision raise
+`ValueError`. With JIT disabled, the original function runs directly and no
+storage is donated. During compilation, the model sees the same kind, system
+and units as in ordinary `jax.jit`. Bound
 quantities already use system values. Plain arrays and other JAX-compatible
 leaves flatten normally; host arrays have no original device buffer to donate.
 The empty default leaves ordinary `ujax.jit` behavior unchanged.

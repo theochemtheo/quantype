@@ -9,7 +9,8 @@ import jax
 import numpy as np
 import numpy.typing as npt
 
-from quantype import Energy, Force, Length, u, ujax
+from quantype import Energy, Force, Length, Unit, u, ujax
+from quantype.kinds import LengthKind
 from quantype.systems import SI, NoSystem
 
 
@@ -122,8 +123,35 @@ def test_identity_does_not_flush_subnormals_or_strengthen_weak_types() -> None:
     assert kernel(Length.from_magnitude(weak, u.angstrom)).magnitude().weak_type
     other = _fresh(1.0)
     converted = kernel(Length.from_magnitude(other, u.nm)).magnitude()
-    assert not converted.weak_type
+    assert converted.weak_type
     assert float(converted) == 10.0
+
+
+def test_donation_uses_one_floating_factor_signature() -> None:
+    traces: list[None] = []
+
+    def counted(x: Length[jax.Array]) -> Length[jax.Array]:
+        traces.append(None)
+        return x
+
+    kernel = ujax.jit(counted, donate_argnums=0)
+    with jax.enable_x64(new_val=False):
+        for scale in (2**32, np.float64(0.25), 3.0):
+            unit = Unit[LengthKind]("lab:scaled", "Length", scale=scale)
+            numbers = np.array([2.0], np.float32)
+            q = Length.from_magnitude(_fresh(numbers), unit)
+            result = kernel(q).magnitude(u.angstrom)
+            np.testing.assert_array_equal(result, numbers * float(scale))
+    assert len(traces) == 1
+
+
+def test_disabled_jit_preserves_donated_argument() -> None:
+    raw = _fresh(np.array([1.0], np.float32))
+    q = Length.from_magnitude(raw, u.nm)
+    kernel = ujax.jit(_identity, donate_argnums=0)
+    with jax.disable_jit():
+        assert kernel(q) is q
+    assert not raw.is_deleted()
 
 
 def test_factor_out_of_range_before_donation() -> None:
