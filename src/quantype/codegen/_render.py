@@ -324,6 +324,7 @@ def multiplicative_stubs(name: str, catalogue: Catalogue, table: Table) -> str:
                 f"def {method}(self, other: {right}[float, NoSystem], /) -> {result}[V, S]: ..."
                 for right in catalogue.quantities
                 if (result := catalogue.algebra.get((operation, name, right)))
+                is not None
             )
         signatures += [
             f"def {method}[R](self: {name}[float, S], other: {protocol}{name}F[S, R], /) -> R: ...",
