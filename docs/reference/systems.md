@@ -439,7 +439,7 @@ whole-quantity pattern.
 | --- | --- |
 | mypy | 2.2.0 |
 | Pyright | 1.1.408 |
-| Pyrefly | 1.1.0 |
+| Pyrefly | 1.2.0 |
 | ty | 1.0.0 |
 
 CI checks the typing tests with each checker at this version and at the latest

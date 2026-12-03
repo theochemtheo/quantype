@@ -30,9 +30,11 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Changed
 
 - The oldest supported type checkers are mypy 2.2.0, Pyright 1.1.408, Pyrefly
-  1.1.0, and ty 1.0.0. CI now tests each at that version as well as at the
-  newest; it used to test only the newest.
-  ([#39](https://github.com/theochemtheo/quantype/pull/39))
+  1.2.0, and ty 1.0.0. Pyrefly 1.1.x accepts `q.map_storage(lambda _: "text")`
+  and infers string storage. CI tests each checker at its floor as well as at
+  the locked version.
+  ([#39](https://github.com/theochemtheo/quantype/pull/39),
+  [#50](https://github.com/theochemtheo/quantype/pull/50))
 - Only documented names are public. `quantype.serialization` exports `load_npz`
   and `save_npz`, and `quantype.codegen` exports `generate` and `render`; the
   helpers both modules used internally are no longer part of the API.
