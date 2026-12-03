@@ -20,6 +20,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, ClassVar, Literal, Self, cast, override
 
 from quantype._internal._registry import ATOMISTIC_OVERRIDES, BASIS
+from quantype._internal._runtime_catalogue import corresponding_unit
 from quantype._internal._semantics import KINDS, Kind
 from quantype._internal._unit import (
     Unit,
@@ -27,8 +28,6 @@ from quantype._internal._unit import (
     known_kinds,
     named_scale,
     product_identity,
-    scale_identity,
-    units_of,
 )
 from quantype.kinds import (
     AtomCountKind,
@@ -462,22 +461,15 @@ def _conventional_unit(bases: dict[str, Unit[Any]], kind: Kind) -> Unit[Any] | N
             continue
         declared = _resolve(system)
         if any(
-            bases[axis] != declared[axis]
+            corresponding_unit(bases[axis], declared[axis].semantic)
+            is not declared[axis]
             for axis, power in zip(BASIS, kind.dimensions, strict=True)
             if power
         ):
             continue
-        if kind is conventional.semantic:
-            return conventional
-        # A generated catalogue may inherit this conversion or define its own.
-        for unit in units_of(kind):
-            if (
-                unit.name == name
-                and not unit.offset
-                and unit.scale == conventional.scale
-                and scale_identity(unit) == scale_identity(conventional)
-            ):
-                return unit
+        unit = corresponding_unit(conventional, kind)
+        if unit is not None:
+            return unit
     return None
 
 
@@ -488,8 +480,10 @@ def _derive(cls: type[UnitSystem], kind: Kind) -> Unit[Any]:
     if override is not None:
         return override
     for base in bases.values():
-        if base.semantic is kind:
-            return base
+        if base.kind == kind.name:
+            unit = corresponding_unit(base, kind)
+            if unit is not None:
+                return unit
     identity = product_identity(
         (bases[axis], power)
         for axis, power in zip(BASIS, kind.dimensions, strict=True)

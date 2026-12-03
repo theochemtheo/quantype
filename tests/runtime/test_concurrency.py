@@ -51,6 +51,13 @@ from quantype._internal._unit import get_unit
 
 race(lambda: (get_unit("nanometer"), get_unit("kcal_per_mol")))
 """,
+    "inherited unit specifications": """\
+from quantype._internal._registry import unit_specs
+from quantype.catalogue import builtin_catalogue
+
+race(lambda: (unit_specs(), builtin_catalogue().units["joule"]))
+assert results[0][0]["joule"] is results[0][1]
+""",
     "reentrant catalogue lookup": """\
 from quantype import u
 from quantype._internal import _registry

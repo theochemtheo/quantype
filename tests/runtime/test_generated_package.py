@@ -44,6 +44,7 @@ def _run(project: Path, *command: str) -> None:
         "portable_unit_factors",
         "unit_systems_cover_new_kinds",
         "system_units_decode_without_the_system",
+        "inherited_system_bases",
         "unit_lookup",
         "kind_names_on_classes",
         "quantity_annotations",

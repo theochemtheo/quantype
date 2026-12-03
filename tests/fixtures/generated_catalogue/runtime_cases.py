@@ -17,13 +17,15 @@ from labquantities import (
     Quantity,
     SurfaceTension,
     TemperatureDifference,
+    Time,
+    Velocity,
     u,
 )
 from labquantities.products import LengthTime
 
 from quantype import Length as OriginalLength
 from quantype import u as original_units
-from quantype.systems import ASE, SI, Atomistic, NoSystem
+from quantype.systems import ASE, SI, Atomic, Atomistic, NoSystem
 from quantype.typing import QuantityType, quantity_type
 
 
@@ -98,6 +100,19 @@ def test_system_units_decode_without_the_system() -> None:
     assert SurfaceTension.parse(wire) == tension
     bound = SurfaceTension[float, SI].from_value(6.0, SI)
     assert SurfaceTension.parse(bound.to_dict()) == bound
+
+
+def test_inherited_system_bases() -> None:
+    assert ASE.unit_for(Time) is u.ase_time
+    timestep = Time.from_value(1.0, ASE).to_system(NoSystem)
+    velocity = u.nanometer(3.0) / timestep
+    wire = velocity.to_dict()
+    assert wire["unit"] == "nanometer/ase_time"
+    assert Velocity.parse(wire).magnitude(u.ase_velocity) == pytest.approx(30.0)
+
+    atomic = Atomic.unit_for(Time)
+    assert atomic.scale == u.atomic_time.scale
+    assert atomic.name == "atomic:Time"
 
 
 def test_kind_names_on_classes() -> None:

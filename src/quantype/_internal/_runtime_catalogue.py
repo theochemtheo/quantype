@@ -23,9 +23,23 @@ from quantype._internal._unit import (
 )
 
 if TYPE_CHECKING:
+    from quantype._internal._semantics import Semantic
     from quantype.catalogue import Catalogue
 
 # pyright: reportPrivateUsage=false
+
+
+# A shared definition can have one nominal unit in each catalogue.
+_EQUIVALENTS: dict[str, dict[Semantic, Unit[Any]]] = {}
+
+
+def corresponding_unit(unit: Unit[Any], kind: Semantic) -> Unit[Any] | None:
+    if unit.semantic is kind:
+        return unit
+    equivalents = _EQUIVALENTS.get(unit.name)
+    if equivalents is not None and equivalents.get(unit.semantic) is unit:
+        return equivalents.get(kind)
+    return None
 
 
 class RuntimeCatalogue:
@@ -57,11 +71,12 @@ class RuntimeCatalogue:
             kind = self.kinds[spec.kind]
             unit: Unit[Any] = Unit(name, kind, spec.scale, spec.offset, spec.symbol)
             if builtin.get(name) is spec:
-                # Generated packages reference the edition's actual UnitSpec
-                # for inherited definitions, not an independently rounded copy.
-                object.__setattr__(
-                    unit, "_scale_identity", scale_identity(get_unit(name))
-                )
+                source = get_unit(name)
+                object.__setattr__(unit, "_scale_identity", scale_identity(source))
+                if source.semantic.dimensions == kind.dimensions:
+                    equivalents = _EQUIVALENTS.setdefault(name, {})
+                    equivalents[source.semantic] = source
+                    equivalents[kind] = unit
             by_kind[kind].append(unit)
             for identifier in (name, *spec.aliases):
                 self.units[identifier] = unit

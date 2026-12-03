@@ -20,7 +20,7 @@ def package_outputs(catalogue: Catalogue, package: str) -> dict[str, str]:
         f"{name!r}: "
         + (
             f"unit_specs()[{name!r}]"
-            if builtin_units.get(name) == spec
+            if builtin_units.get(name) is spec
             else (
                 f"UnitSpec({spec.kind!r}, scale={float(spec.scale)!r}, "
                 f"offset={float(spec.offset)!r}, symbol={spec.symbol!r}, "
