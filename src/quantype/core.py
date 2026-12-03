@@ -718,12 +718,7 @@ class Quantity[K, V, S: AnySystem]:
             storage = None
             converted = rescale(raw, source_scale, target_scale)
             if type(raw).__module__.startswith("numpy"):
-                import numpy as np
-
-                exact = np.asarray(raw, dtype=np.float64) * (
-                    source_scale / target_scale
-                )
-                warn_if_out_of_range(exact, converted)
+                warn_if_out_of_range(raw, converted, source_scale / target_scale)
             raw = converted
         return cast(
             "Quantity[K, V, Any]",

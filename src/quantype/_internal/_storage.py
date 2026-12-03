@@ -21,7 +21,7 @@ class StorageRangeWarning(RuntimeWarning):
     """Converted values overflowed, or lost precision as subnormals, in storage."""
 
 
-def warn_if_out_of_range(working: Any, stored: Any) -> None:
+def warn_if_out_of_range(working: Any, stored: Any, scale: float = 1.0) -> None:
     """Check narrow NumPy storage on the host; traced backends are not checked."""
     import numpy as np
 
@@ -33,6 +33,8 @@ def warn_if_out_of_range(working: Any, stored: Any) -> None:
     ):
         return
     exact = np.asarray(working, dtype=np.float64)
+    if scale != 1.0:
+        exact = exact * scale
     narrow = np.asarray(stored)
     tiny = float(np.finfo(cast("Any", dtype)).tiny)
     with np.errstate(all="ignore"):

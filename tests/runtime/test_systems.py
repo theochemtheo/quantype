@@ -371,6 +371,22 @@ def test_narrow_numpy_construction_warns_on_underflow() -> None:
         Energy[npt.NDArray[np.float64], SI]([1e-22], u.eV)
 
 
+def test_same_scale_bind_keeps_numpy_buffer() -> None:
+    raw = np.array([3.5])
+    assert u.m(raw).to_system(SI).value is raw
+
+
+@pytest.mark.parametrize("dtype", [np.float16, np.float32])
+def test_narrow_bind_warns_in_both_directions(dtype: type[np.floating[Any]]) -> None:
+    with (
+        np.errstate(over="ignore"),
+        pytest.warns(StorageRangeWarning, match="overflow"),
+    ):
+        u.m(dtype(np.finfo(dtype).max)).to_system(Atomistic)
+    with pytest.warns(StorageRangeWarning, match="subnormal"):
+        u.angstrom(dtype(np.finfo(dtype).tiny)).to_system(SI)
+
+
 class SIConfig(BaseModel):
     cutoff: Length[float, SI]
     timestep: Time[float, Metal]
