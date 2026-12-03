@@ -46,6 +46,15 @@ def test_torch_aligns_float16_in_working_precision(*, in_meters: bool) -> None:
     torch.testing.assert_close(grad_right, expected_grad)
 
 
+def test_torch_integer_alignment_keeps_fractional_values() -> None:
+    ten = Dimensionless.define_unit("lab:ten", reference=u.one, scale=10)
+    zero = ten(torch.tensor([0.0], dtype=torch.float16))
+    one = torch.tensor([1], dtype=torch.int64)
+    torch.testing.assert_close((zero + one).magnitude(), one / 10)
+    assert zero != one
+    assert zero < one
+
+
 def _torch_harmonic(x: Length[torch.Tensor]) -> Energy[torch.Tensor]:
     k = 2.0 * u.eV_per_angstrom_squared
     return 0.5 * k * (x**2).sum()

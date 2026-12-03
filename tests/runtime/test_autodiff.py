@@ -11,6 +11,7 @@ import jax.numpy as jnp
 import numpy as np
 
 from quantype import (
+    Dimensionless,
     Energy,
     Force,
     ForceConstant,
@@ -86,6 +87,33 @@ def test_jit_aligns_float16_in_working_precision(*, in_meters: bool) -> None:
     assert result.device == raw.device
     gradient = cast("Any", jax).grad(difference)(zero, raw)
     np.testing.assert_array_equal(gradient, 1.0)
+
+
+@pytest.mark.parametrize("x64", [False, True])
+def test_jit_alignment_preserves_scalar_promotion(*, x64: bool) -> None:
+    def add(x: jax.Array, y: jax.Array) -> jax.Array:
+        return (u.angstrom(x) + u.nm(y)).magnitude()
+
+    with jax.enable_x64(x64):
+        zero = _jnp.array(np.float16(0))
+        compiled = _jax.jit(add)
+        weak = compiled(zero, _jnp.array(1.0))
+        strong = compiled(zero, _jnp.array(np.float32(1)))
+        np.testing.assert_array_equal(weak, 10.0)
+        np.testing.assert_array_equal(strong, 10.0)
+        assert weak.dtype == jnp.float16
+        assert strong.dtype == jnp.float32
+
+
+def test_jax_integer_alignment_keeps_fractional_values() -> None:
+    ten = Dimensionless.define_unit("lab:ten", reference=u.one, scale=10)
+    zero = ten(_jnp.array(np.float16(0)))
+    one = _jnp.array(np.int32(1))
+    result = (zero + one).magnitude()
+    np.testing.assert_array_equal(result, np.float16(0.1))
+    assert result.dtype == jnp.float16
+    assert zero != one
+    assert zero < one
 
 
 def _is_quantity_class(candidate: object) -> TypeGuard[type[Quantity[Any, Any]]]:

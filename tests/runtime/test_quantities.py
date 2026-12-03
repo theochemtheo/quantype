@@ -61,6 +61,31 @@ def test_float16_alignment(*, in_meters: bool, as_array: bool) -> None:
     assert np.all(left_unit(expected) == right)
 
 
+def test_numpy_integer_alignment_keeps_fractional_values() -> None:
+    ten = Dimensionless.define_unit("lab:ten", reference=u.one, scale=10)
+    zero = ten(0.0)
+    for one in (np.int64(1), np.array([1], dtype=np.int64)):
+        np.testing.assert_array_equal((zero + one).magnitude(), one / 10)
+        assert np.all(zero != one)
+        assert np.all(zero < one)
+
+
+def test_ndarray_subclass_alignment_keeps_precision_and_dispatch() -> None:
+    class Samples(np.ndarray[tuple[int, ...], np.dtype[np.float16]]):
+        pass
+
+    def add(
+        left: npt.NDArray[np.float16], right: npt.NDArray[np.float16]
+    ) -> npt.NDArray[np.float16]:
+        return (u.angstrom(left) + u.m(right)).magnitude()
+
+    samples = np.array([3e-6], dtype=np.float16).view(Samples)
+    result = add(np.zeros(1, dtype=np.float16), samples)
+    assert isinstance(result, Samples)
+    assert result.dtype == np.float16
+    np.testing.assert_array_equal(result, [29808])
+
+
 def test_a_kind_class_names_its_kind() -> None:
     for name in builtin_catalogue().quantities:
         cls: Any = getattr(quantype, name)
