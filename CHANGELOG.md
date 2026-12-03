@@ -27,6 +27,10 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   unit, and controls copying, dtype, device and autograd. It can keep a floating
   NumPy array subclass unchanged or return a scalar or array depending on input.
   ([#50](https://github.com/theochemtheo/quantype/pull/50))
+- `ujax.jit(fun, donate_argnums=...)` can donate original JAX storage even
+  when a quantity needs conversion to reference units. Donation is opt-in;
+  ordinary `jax.jit` and the default quantity pytree are unchanged.
+  ([#52](https://github.com/theochemtheo/quantype/pull/52))
 
 ### Changed
 
