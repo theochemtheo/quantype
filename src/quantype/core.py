@@ -74,14 +74,7 @@ from quantype._internal._systems import (
 )
 from quantype._internal._unit import Unit, get_unit
 
-__all__ = [
-    "Constant",
-    "Quantity",
-    "Unit",
-    "dimensions",
-    "get_unit",
-    "result_kind",
-]
+__all__ = ["Constant", "Quantity", "Unit"]
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
@@ -89,17 +82,6 @@ if TYPE_CHECKING:
 
     import numpy as np
     import numpy.typing as npt
-
-
-def result_kind(op: str, left: Semantic, right: Semantic) -> Semantic:
-    """Shared physical algebra for arithmetic and autodiff."""
-    if op not in {"mul", "div"}:
-        raise ValueError(f"Unknown physical operation {op!r}")
-    return product(cast("Any", op), left, right)
-
-
-def dimensions(kind: str | Semantic) -> tuple[int, ...]:
-    return (KINDS[kind] if isinstance(kind, str) else kind).dimensions
 
 
 def _numpy_bool() -> type:

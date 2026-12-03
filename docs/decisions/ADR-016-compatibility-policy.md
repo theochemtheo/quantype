@@ -26,19 +26,23 @@ the catalogue. Unversioned types would break the main promise
 
 ### Public API
 
-The public API is every name a module without a leading underscore exports, and
-the behavior and types the documentation gives them. Modules named with a
-leading underscore, such as `quantype._internal`, `quantype._kinds`, and
-`quantype._products`, are private, even where a public stub names one of their
-classes.
+The public API is the names in the `__all__` of each module without a leading
+underscore, and the behavior and types the documentation gives them. A name a
+public module holds without listing it, such as one it imports for its own use,
+is private. Modules named with a leading underscore, such as
+`quantype._internal`, `quantype._kinds`, and `quantype._products`, are private,
+even where a public stub names one of their classes.
 
 ### Static types
 
 * A major release is needed to widen an inferred type, to change a result from
   one named kind to another, or to stop accepting an argument.
 * A minor release may narrow an inferred type, which here means only an unnamed
-  product gaining a named kind. The changelog gives the old type and the new
-  type of each, and how to update an annotation that names the old one.
+  product gaining a named kind. The product's class leaves `quantype.products`
+  in the same release: when `Length * Pressure` gains a name, `LengthPressure`
+  is removed rather than kept as an alias, so the product types stay those of
+  unnamed products. The changelog gives the old type and the new type of each,
+  and how to update an annotation that names the old one.
 * Correcting a stub that disagrees with the runtime is a fix, even when it
   changes an inferred type.
 

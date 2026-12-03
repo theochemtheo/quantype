@@ -35,7 +35,8 @@ and type checkers. Before 1.0.0, a minor release may make breaking changes.
 
 A minor release's `CHANGELOG.md` section must name:
 
-- each narrowed inferred type, old and new, with how to update an annotation;
+- each narrowed inferred type, old and new, with the `quantype.products` class
+  it removes and how to update an annotation;
 - whether application catalogues must be regenerated, at the top of the
   section;
 - each built-in kind, unit, and relation added, since one can collide with an

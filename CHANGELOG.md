@@ -29,6 +29,12 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   1.1.0, and ty 1.0.0. CI now tests each at that version as well as at the
   newest; it used to test only the newest.
   ([#39](https://github.com/theochemtheo/quantype/pull/39))
+- Only documented names are public. `quantype.serialization` exports `load_npz`
+  and `save_npz`, and `quantype.codegen` exports `generate` and `render`; the
+  helpers both modules used internally are no longer part of the API.
+  `quantype.core` no longer exports `get_unit`, `result_kind`, or `dimensions`:
+  use `Kind.unit_named` or `u` for units, and a quantity's `dimensions`.
+  ([#44](https://github.com/theochemtheo/quantype/pull/44))
 
 ### Fixed
 

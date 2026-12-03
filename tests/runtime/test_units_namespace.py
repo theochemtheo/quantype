@@ -7,9 +7,9 @@ import sys
 
 from quantype import u
 from quantype._internal._registry import unit_specs
+from quantype._internal._unit import get_unit
 from quantype.catalogue import builtin_catalogue
 from quantype.codegen._render import unit_names
-from quantype.core import get_unit
 
 
 def test_every_namespaced_unit_is_the_catalogue_unit() -> None:

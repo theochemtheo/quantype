@@ -8,6 +8,7 @@ including its unit system: the wire format records units, never a system.
 from __future__ import annotations
 
 __lazy_modules__ = ["json", "numpy"]
+__all__ = ["load_npz", "save_npz"]
 
 import json
 import re
@@ -17,7 +18,6 @@ from typing import TYPE_CHECKING, Any, TypeGuard, cast
 import numpy as np
 
 from quantype import codata
-from quantype._internal._lookup import resolve_unit as resolve_unit  # noqa: PLC0414
 from quantype._internal._lookup import unit_of_kind
 from quantype._internal._semantics import Kind, kind_mismatch
 from quantype._internal._storage import (

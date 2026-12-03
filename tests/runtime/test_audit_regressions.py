@@ -11,7 +11,7 @@ import pytest
 from pydantic import TypeAdapter, ValidationError
 
 from quantype import Length, u
-from quantype.core import get_unit
+from quantype._internal._unit import get_unit
 from quantype.serialization import load_npz, save_npz
 
 if TYPE_CHECKING:

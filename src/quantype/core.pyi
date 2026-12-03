@@ -20,17 +20,9 @@ from quantype._internal._kind_types import Div, Mul, Pow
 from quantype._internal._semantics import Kind, Semantic
 from quantype._internal._systems import AnySystem, NoSystem, UnitSystem
 from quantype._internal._unit import Unit as Unit
-from quantype._internal._unit import get_unit as get_unit
 from quantype.kinds import DimensionlessKind
 
-__all__ = [
-    "Constant",
-    "Quantity",
-    "Unit",
-    "dimensions",
-    "get_unit",
-    "result_kind",
-]
+__all__ = ["Constant", "Quantity", "Unit"]
 
 # PEP 695 cannot express the system default before Python 3.13. Public
 # parameter names read better in diagnostics than private ones.
@@ -591,8 +583,6 @@ class Constant[K]:
     def __pow__[N: int](self, exponent: N, /) -> Constant[Pow[K, N]]: ...
     def __neg__(self) -> Self: ...
 
-def result_kind(op: str, left: Semantic, right: Semantic) -> Semantic: ...
-def dimensions(kind: str | Semantic) -> tuple[int, ...]: ...
 def _rescaled(raw: Any, scale: float) -> Any: ...
 def _constant(name: str, semantic: Semantic, reference: float) -> Constant[Any]: ...
 def _wrap(

@@ -28,7 +28,8 @@ from quantype import (
 from quantype import units as u
 from quantype._internal._registry import POWERS, QUANTITIES, RELATIONS, UNITS
 from quantype._internal._semantics import KINDS, Kind, dimensionless_kind, named_kind
-from quantype.core import _wrap, dimensions, get_unit, result_kind
+from quantype._internal._unit import get_unit
+from quantype.core import _wrap
 from quantype.systems import SI, Atomistic, NoSystem
 from quantype.testing import assert_allclose
 
@@ -224,11 +225,15 @@ def test_registry_is_dimensionally_consistent() -> None:
         sign = 1 if operation == "mul" else -1
         expected = tuple(
             a + sign * b
-            for a, b in zip(dimensions(left), dimensions(right), strict=True)
+            for a, b in zip(
+                KINDS[left].dimensions, KINDS[right].dimensions, strict=True
+            )
         )
-        assert dimensions(result) == expected, (operation, left, right, result)
+        assert KINDS[result].dimensions == expected, (operation, left, right, result)
     for (kind, exponent), result in POWERS.items():
-        assert dimensions(result) == tuple(n * exponent for n in dimensions(kind))
+        assert KINDS[result].dimensions == tuple(
+            n * exponent for n in KINDS[kind].dimensions
+        )
     for kind, spec in QUANTITIES.items():
         assert UNITS[spec.canonical_unit].kind == kind
         assert UNITS[spec.canonical_unit].scale == 1
@@ -293,8 +298,6 @@ def test_structural_results_display_their_units() -> None:
 
 
 def test_internal_entry_points_reject_unsupported_requests() -> None:
-    with pytest.raises(ValueError, match="Unknown physical operation 'add'"):
-        result_kind("add", KINDS["Length"], KINDS["Length"])
     with pytest.raises(TypeError, match="from_value requires a named quantity"):
         Quantity.from_value(1.0, SI)
     with pytest.raises(TypeError, match="NotImplemented"):

@@ -45,7 +45,7 @@ if _typing.TYPE_CHECKING:
         VelocityKind,
         VolumeKind,
     )
-from quantype.core import get_unit as _get_unit
+from quantype._internal._unit import get_unit as _get_unit
 
 _NAMES = {
     "one": "one",
