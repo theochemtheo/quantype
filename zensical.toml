@@ -74,6 +74,7 @@ nav = [
       { "Atomistic mass storage" = "decisions/ADR-013-atomistic-stores-mass-in-daltons.md" },
       { "Opt-in systems" = "decisions/ADR-014-opt-in-unit-system.md" },
       { "Storage forms" = "decisions/ADR-015-storage-forms-are-plain-methods.md" },
+      { "Compatibility" = "decisions/ADR-016-compatibility-policy.md" },
     ] },
   ] },
 ]
