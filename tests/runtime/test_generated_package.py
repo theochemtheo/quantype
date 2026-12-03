@@ -157,9 +157,27 @@ def _frozen(tmp_path: Path, generated_format: int) -> Path:
     return tmp_path
 
 
-def _refused(project: Path, module: str) -> str:
+FROZEN_ADAPTERS = {
+    "jax": """\
+import jax
+
+import frozencatalogue.ujax
+from frozencatalogue import Length, u
+
+leaves, _ = jax.tree_util.tree_flatten(Length[jax.Array]([1.0, 2.0], u.nm))
+assert len(leaves) == 1
+""",
+    "torch": """\
+import frozencatalogue.utorch
+
+assert callable(frozencatalogue.utorch.grad)
+""",
+}
+
+
+def _refused(project: Path, code: str) -> str:
     result = subprocess.run(  # noqa: S603 -- fixed interpreter command, no shell
-        [sys.executable, "-c", f"import {module}"],
+        [sys.executable, "-c", code],
         cwd=project,
         capture_output=True,
         text=True,
@@ -176,19 +194,30 @@ def test_package_frozen_in_the_current_format_works(tmp_path: Path) -> None:
     _run(_frozen(tmp_path, GENERATED_FORMAT), sys.executable, "-c", FROZEN_USE)
 
 
-@pytest.mark.parametrize("module", ["frozencatalogue", "frozencatalogue.numpy"])
-def test_package_in_another_format_names_the_fix(tmp_path: Path, module: str) -> None:
+@pytest.mark.parametrize("backend", ["jax", "torch"])
+def test_package_frozen_in_the_current_format_adapts(
+    tmp_path: Path, backend: str
+) -> None:
+    if importlib.util.find_spec(backend) is None:
+        pytest.skip(f"{backend} is not installed")
     project = _frozen(tmp_path, GENERATED_FORMAT)
-    init = project / "frozencatalogue/__init__.py"
-    call = f"_require({GENERATED_FORMAT}, __name__)"
-    init.write_text(
-        init.read_text().replace(call, f"_require({GENERATED_FORMAT + 1}, __name__)")
-    )
+    _run(project, sys.executable, "-c", FROZEN_ADAPTERS[backend])
 
-    assert _refused(project, module) == (
-        f"ImportError: frozencatalogue was generated in format {GENERATED_FORMAT + 1}, "
-        f"but quantype {version('quantype')} reads format {GENERATED_FORMAT}. "
-        "Regenerate frozencatalogue with quantype.codegen.generate."
+
+@pytest.mark.parametrize("module", ["labquantities", "labquantities.numpy"])
+def test_generated_package_refuses_another_format(
+    generated_project: Path, module: str
+) -> None:
+    reader = GENERATED_FORMAT + 1
+    code = (
+        "import quantype.catalogue as catalogue\n"
+        f"catalogue.GENERATED_FORMAT = {reader}\n"
+        f"import {module}\n"
+    )
+    assert _refused(generated_project, code) == (
+        f"ImportError: labquantities was generated in format {GENERATED_FORMAT}, "
+        f"but quantype {version('quantype')} reads format {reader}. "
+        "Regenerate labquantities with quantype.codegen.generate."
     )
 
 
@@ -204,6 +233,6 @@ def test_package_frozen_in_an_earlier_format_names_the_fix(
     tmp_path: Path, generated_format: int
 ) -> None:
     project = _frozen(tmp_path, generated_format)
-    assert _refused(project, "frozencatalogue").endswith(
+    assert _refused(project, "import frozencatalogue").endswith(
         "Regenerate frozencatalogue with quantype.codegen.generate."
     )
