@@ -43,6 +43,7 @@ def _run(project: Path, *command: str) -> None:
         "structural_reciprocals",
         "portable_unit_factors",
         "unit_systems_cover_new_kinds",
+        "system_units_decode_without_the_system",
         "unit_lookup",
         "kind_names_on_classes",
         "quantity_annotations",

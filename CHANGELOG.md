@@ -30,6 +30,15 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   newest; it used to test only the newest.
   ([#39](https://github.com/theochemtheo/quantype/pull/39))
 
+### Fixed
+
+- A quantity of an application catalogue's kind written in a built-in system's
+  derived unit, such as `si:SurfaceTension`, reads back without naming that
+  system. A product without a system displays in such a unit, as `Pressure` in
+  Pa times `Length` in m does in `si:SurfaceTension`, so
+  `SurfaceTension.parse(q.to_dict())` used to raise `Unknown unit` for it.
+  ([#42](https://github.com/theochemtheo/quantype/pull/42))
+
 ## [0.6.0] - 2026-12-01
 
 ### Added

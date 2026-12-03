@@ -105,10 +105,11 @@ Custom units are explicit inputs, not global registration:
 | Pydantic validation | `context={"units": (custom_unit, ...)}` |
 
 The target custom system's own units are found automatically, including
-system-qualified derived identifiers. Duplicate definitions and shadowing of
-built-in identifiers are rejected. When an identifier occurs across kinds,
-lookup prefers definitions of the requested kind. See
-[unit definitions](units.md#define-a-unit) and
+system-qualified derived identifiers. A built-in system's derived identifiers,
+such as `si:SurfaceTension` for an application kind, decode into any target.
+Duplicate definitions and shadowing of built-in identifiers are rejected. When
+an identifier occurs across kinds, lookup prefers definitions of the requested
+kind. See [unit definitions](units.md#define-a-unit) and
 [system-unit decoding](systems.md#derived-units-and-decoding); the
 [define-units task](../how-to/define-units.md) provides a complete example.
 

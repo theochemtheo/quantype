@@ -4,14 +4,20 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
+from quantype._internal._semantics import Kind
 from quantype._internal._storage_units import parsed
-from quantype._internal._systems import AnySystem, NoSystem, UnitSystem
+from quantype._internal._systems import (
+    BUILTIN_SYSTEMS,
+    AnySystem,
+    NoSystem,
+    UnitSystem,
+)
 from quantype._internal._unit import Unit, get_unit, known_kinds, units_of
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
-    from quantype._internal._semantics import Kind, Semantic
+    from quantype._internal._semantics import Semantic
 
 
 def resolve_unit(
@@ -24,7 +30,9 @@ def resolve_unit(
     """Resolve explicit definitions without mutating the builtin catalogue.
 
     The target system's own units (custom bases and derived identifiers such as
-    ``gromacs:Force``) are found automatically after explicit definitions.
+    ``gromacs:Force``) are found automatically after explicit definitions, as are
+    a built-in system's derived units in any target, such as ``si:SurfaceTension``
+    for an application kind.
     """
     definitions = _definitions(units, kind)
     named = [unit for (key, _), unit in definitions.items() if key == name]
@@ -32,10 +40,8 @@ def resolve_unit(
     for unit in named:
         if unit.semantic is kind:
             return unit
-    if kind is not None and issubclass(system, UnitSystem):
-        for unit in (system.unit_for(kind), *system.units):
-            if unit.name == name and unit.semantic is kind:
-                return unit
+    if kind is not None and (found := _system_unit(name, kind, system)) is not None:
+        return found
     if named:
         return named[0]
     try:
@@ -44,6 +50,25 @@ def resolve_unit(
         if kind is None:
             raise
         return _by_symbol(name, kind, [*definitions.values(), *_system_units(system)])
+
+
+def _system_unit(
+    name: str, kind: Semantic, system: type[AnySystem]
+) -> Unit[Any] | None:
+    """The unit of ``kind`` named ``name`` in the target or a built-in system."""
+    if issubclass(system, UnitSystem):
+        for unit in (system.unit_for(kind), *system.units):
+            if unit.name == name and unit.semantic is kind:
+                return unit
+    if not isinstance(kind, Kind):
+        return None
+    # A quantity without a system can display in a built-in system's unit, and
+    # nothing records which system to look in when it is read back.
+    for builtin in BUILTIN_SYSTEMS:
+        unit = builtin.unit_for(kind)
+        if unit.name == name:
+            return unit
+    return None
 
 
 def unit_of_kind(
