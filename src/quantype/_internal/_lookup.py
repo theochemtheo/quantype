@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from quantype._internal._semantics import CATALOGUES, Kind
+from quantype._internal._semantics import CATALOGUES, Kind, dimensionless_kind
 from quantype._internal._storage_units import parsed
 from quantype._internal._systems import (
     BUILTIN_SYSTEMS,
@@ -38,7 +38,10 @@ def resolve_unit(
 
 
 def _resolve_unit(
-    name: str, units: Iterable[Unit[Any]], kind: Kind | None, system: type[AnySystem]
+    name: str,
+    units: Iterable[Unit[Any]],
+    kind: Semantic | None,
+    system: type[AnySystem],
 ) -> Unit[Any]:
     named = [unit for unit in units if unit.name == name]
     # Different kinds may share an identifier: prefer the requested kind.
@@ -78,7 +81,7 @@ def _system_unit(
 
 def unit_of_kind(
     name: str,
-    kind: Kind,
+    kind: Semantic,
     units: Iterable[Unit[Any]] = (),
     system: type[AnySystem] = NoSystem,
 ) -> Unit[Any]:
@@ -113,9 +116,11 @@ def unit_of_kind(
         ) from None
 
 
-def _leaf(name: str, kind: Kind, extra: Iterable[Unit[Any]]) -> Unit[Any] | None:
+def _leaf(name: str, kind: Semantic, extra: Iterable[Unit[Any]]) -> Unit[Any] | None:
     """Resolve a factor in the result's catalogue, not as the result's kind."""
     named = {unit for unit in extra if unit.name == name}
+    if not isinstance(kind, Kind):
+        kind = dimensionless_kind(kind)
     catalogue = CATALOGUES[kind.catalogue]
     prefix, _, suffix = name.rpartition(":")
     if (
@@ -150,12 +155,11 @@ def _system_units(system: type[AnySystem]) -> list[Unit[Any]]:
     return [*system.units, *(system.unit_for(kind) for kind in known_kinds())]
 
 
-def _by_symbol(name: str, kind: Kind, extra: Iterable[Unit[Any]]) -> Unit[Any]:
+def _by_symbol(name: str, kind: Semantic, extra: Iterable[Unit[Any]]) -> Unit[Any]:
     """A unit of ``kind`` whose display symbol is ``name``, so printed values parse."""
+    available = units_of(kind) if isinstance(kind, Kind) else ()
     candidates = list(
-        dict.fromkeys(
-            unit for unit in (*extra, *units_of(kind)) if unit.semantic is kind
-        )
+        dict.fromkeys(unit for unit in (*extra, *available) if unit.semantic == kind)
     )
     found = [unit for unit in candidates if unit.symbol == name]
     if len(found) > 1:
@@ -171,7 +175,7 @@ def _by_symbol(name: str, kind: Kind, extra: Iterable[Unit[Any]]) -> Unit[Any]:
 
 
 def _definitions(
-    units: Iterable[Unit[Any]], kind: Kind | None
+    units: Iterable[Unit[Any]], kind: Semantic | None
 ) -> dict[tuple[str, Semantic], Unit[Any]]:
     definitions: dict[tuple[str, Semantic], Unit[Any]] = {}
     for unit in units:

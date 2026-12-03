@@ -1561,7 +1561,7 @@ def _unit_named(
         raise TypeError("unit_named requires a named quantity class")
     if not isinstance(name, str):  # pyright: ignore[reportUnnecessaryIsInstance]
         raise TypeError(f"Unit names are strings; received {type(name).__name__}")
-    return unit_of_kind(name, cast("Kind", cls._semantic), units, system)
+    return unit_of_kind(name, cls._semantic, units, system)
 
 
 def _parse(

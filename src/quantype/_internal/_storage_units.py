@@ -400,7 +400,7 @@ _TOKENS = re.compile(r"[()·*/^]|[^\s()·*/^]+")
 
 
 def parsed(
-    text: str, kind: Kind, leaf: Callable[[str], Unit[Any] | None]
+    text: str, kind: Semantic, leaf: Callable[[str], Unit[Any] | None]
 ) -> Unit[Any] | None:
     """The unit a composed symbol such as ``eV/nm`` or ``Da·nm^2/ps^2`` names.
 

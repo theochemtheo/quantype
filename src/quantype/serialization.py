@@ -153,7 +153,7 @@ def parse_quantity(
             )
         return data
     value, name = _wire_fields(data, cls._kind)
-    unit = unit_of_kind(name, cast("Kind", cls._semantic), units, system)
+    unit = unit_of_kind(name, cls._semantic, units, system)
     reject_booleans(value)
     array = np.asarray(value)
     if array.dtype.kind not in "iuf":
@@ -237,14 +237,13 @@ def load_npz[Q](
     if annotation is None or annotation.storage is None:
         raise TypeError("Restoration requires a parameterized quantity type")
     cls, storage, system = annotation.kind, annotation.storage, annotation.system
-    kind = cast("Kind", cls._semantic)
     with np.load(path, allow_pickle=False) as archive:
         if "metadata" not in archive:
             raise ValueError("Archive is missing physical metadata")
         entry = _archive_entry(json.loads(str(archive["metadata"])), name)
         if entry["kind"] != cls._kind:
             raise ValueError(f"Expected {cls._kind}; received {entry['kind']}")
-        unit = unit_of_kind(entry["unit"], kind, units, system)
+        unit = unit_of_kind(entry["unit"], cls._semantic, units, system)
         if entry["array"] not in archive:
             raise ValueError("Archive is missing the quantity array")
         array = archive[entry["array"]]
