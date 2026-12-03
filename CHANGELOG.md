@@ -68,7 +68,9 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   ([#49](https://github.com/theochemtheo/quantype/pull/49))
 - Naming a composed unit no longer substitutes a nearby catalogue scale. A
   quantity divided by a custom unit close to Å keeps that difference, including
-  after a JSON or NPZ round trip.
+  after a JSON or NPZ round trip. Unit equality now also compares how the scale
+  was defined, so `Unit("bohr", "Length", u.bohr.scale, symbol=u.bohr.symbol)`
+  no longer equals `u.bohr`.
   ([#51](https://github.com/theochemtheo/quantype/pull/51))
 
 ## [0.6.0] - 2026-12-01
