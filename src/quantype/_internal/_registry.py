@@ -146,14 +146,16 @@ class _Definition:
     aliases: tuple[str, ...] = ()
 
 
+_UNIT_SPECS: dict[Edition, MappingProxyType[str, UnitSpec]] = {}
+
+
 def unit_specs(edition: Edition | None = None) -> MappingProxyType[str, UnitSpec]:
     """Unit definitions from one CODATA edition; by default, the process's."""
-    return _unit_specs(codata.values(edition))
-
-
-@cache
-def _unit_specs(values: Codata) -> MappingProxyType[str, UnitSpec]:
-    return MappingProxyType(
+    values = codata.values(edition)
+    published = _UNIT_SPECS.get(values.edition)
+    if published is not None:
+        return published
+    specs = MappingProxyType(
         {
             name: UnitSpec(
                 spec.kind,
@@ -165,12 +167,17 @@ def _unit_specs(values: Codata) -> MappingProxyType[str, UnitSpec]:
             for name, spec in definitions(values).items()
         }
     )
+    # Generated catalogues identify inherited definitions by object identity.
+    return _UNIT_SPECS.setdefault(values.edition, specs)
 
 
-def definitions(values: Codata) -> dict[str, _Definition]:
+@cache
+def definitions(values: Codata) -> MappingProxyType[str, _Definition]:
     """Unit definitions before rounding, from one edition's values."""
     c = _Constants(_ExactCodata(values))
-    return {**_common_units(c), **_system_units(c), **_electromechanical_units(c)}
+    return MappingProxyType(
+        {**_common_units(c), **_system_units(c), **_electromechanical_units(c)}
+    )
 
 
 def _common_units(c: _Constants) -> dict[str, _Definition]:

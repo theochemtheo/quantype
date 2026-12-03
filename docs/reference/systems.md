@@ -365,10 +365,12 @@ Within a coherent system, arithmetic in `work` needs no conversion; overridden
 kinds still include their fixed scale factors. A literal such as `1.0 * u.nm`
 has no system and adopts `S` in an operation.
 
-Pyright and ty determine a product's kind from the right operand and cannot
-adopt `S` from there. Put a literal on the left, as in
-`(1.0 * u.nm) * force`, or explicitly give it the system, as in
-`cutoff / (1.0 * u.fs).to_system(cutoff.system)`.
+For `d: Length[float, S]` or `d: Length[int, S]`, `d / (1.0 * u.fs)` has
+type `Velocity[float, S]`, and `d * (1.0 * u.nm)` has type `Area[float, S]`.
+An array on the left keeps its array storage. This inference applies to scalar
+unit literals when the catalogue defines the product or quotient. For other
+cases, such as a composite right operand, explicitly match its system:
+`d / ((1.0 * u.fs) ** 2).to_system(d.system)`.
 
 `raw_cutoff` rejects a length without a system. mypy reports
 ``Value of type variable "S" of "raw_cutoff" cannot be "NoSystem"``;
@@ -437,7 +439,7 @@ whole-quantity pattern.
 | --- | --- |
 | mypy | 2.2.0 |
 | Pyright | 1.1.408 |
-| Pyrefly | 1.1.0 |
+| Pyrefly | 1.2.0 |
 | ty | 1.0.0 |
 
 CI checks the typing tests with each checker at this version and at the latest

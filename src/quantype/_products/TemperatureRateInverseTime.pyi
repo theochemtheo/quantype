@@ -15,7 +15,7 @@ from quantype._constants.InverseTime import _InverseTimeConstant
 from quantype._constants.TemperatureRate import _TemperatureRateConstant
 from quantype._constants.Time import _TimeConstant
 from quantype._generated import(Dimensionless,Frequency,InverseTime,TemperatureRate,Time,)
-from quantype.core import(Constant,Quantity,Unit,_IntArray,_Numerical,_Operand,_Scalar,)
+from quantype.core import(Constant,Quantity,Unit,_BackendResult,_FloatResult,_IntArray,_Numerical,_Operand,_PythonFloat,_Scalar,)
 from quantype.kinds import(DimensionlessKind,Div,InverseTimeKind,Mul,TemperatureRateKind,)
 from quantype.products import TemperatureRateInverseTime as _C
 from quantype.systems import AnySystem,NoSystem,UnitSystem
@@ -200,6 +200,11 @@ class TemperatureRateInverseTime(Quantity[Mul[TemperatureRateKind,InverseTimeKin
  def from_magnitude[W](cls,value:W,unit:Unit[Mul[TemperatureRateKind,InverseTimeKind]])->_C[W,NoSystem]:...
  @_v
  def apply(self,function:Callable[[V],V],/)->_C[V,S]:...
+ @_o
+ @_v
+ def map_storage(self,convert:Callable[[V],_BackendResult],/)->_C[_BackendResult,S]:...
+ @_o
+ def map_storage(self,convert:Callable[[V],_PythonFloat[_FloatResult]|_BackendResult],/)->_C[_FloatResult|_BackendResult,S]:...
 class _TemperatureRateInverseTimeConstant(Constant[Mul[TemperatureRateKind,InverseTimeKind]]):
  @_v
  def to_system[T:AnySystem](self,system:type[T])->_C[float,T]:...

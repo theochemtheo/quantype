@@ -8,19 +8,24 @@ from multiprocessing import get_context
 import labquantities.numpy as qnp
 import pytest
 from labquantities import (
+    Area,
+    Force,
     InverseTime,
     Length,
+    Mass,
     Pressure,
     Quantity,
     SurfaceTension,
     TemperatureDifference,
+    Time,
+    Velocity,
     u,
 )
 from labquantities.products import LengthTime
 
 from quantype import Length as OriginalLength
 from quantype import u as original_units
-from quantype.systems import SI, Atomistic, NoSystem
+from quantype.systems import ASE, SI, Atomic, Atomistic, NoSystem
 from quantype.typing import QuantityType, quantity_type
 
 
@@ -97,6 +102,19 @@ def test_system_units_decode_without_the_system() -> None:
     assert SurfaceTension.parse(bound.to_dict()) == bound
 
 
+def test_inherited_system_bases() -> None:
+    assert ASE.unit_for(Time) is u.ase_time
+    timestep = Time.from_value(1.0, ASE).to_system(NoSystem)
+    velocity = u.nanometer(3.0) / timestep
+    wire = velocity.to_dict()
+    assert wire["unit"] == "nanometer/ase_time"
+    assert Velocity.parse(wire).magnitude(u.ase_velocity) == pytest.approx(30.0)
+
+    atomic = Atomic.unit_for(Time)
+    assert atomic.scale == u.atomic_time.scale
+    assert atomic.name == "atomic:Time"
+
+
 def test_kind_names_on_classes() -> None:
     assert SurfaceTension.kind == "SurfaceTension"
     assert (2 * u.angstrom * Pressure[float](1, u.pascal)).kind == "SurfaceTension"
@@ -115,6 +133,18 @@ def test_quantity_annotations() -> None:
 def test_portable_unit_factors() -> None:
     assert u.lab_sqrt2(2).magnitude(u.angstrom) == 2 * 2**0.5
     assert u.lab_point(1).magnitude(u.kelvin) == 2.5
+    # Even when two binary64 scales multiply to a rounded 1.0, their
+    # definitions need not cancel. The application catalogue keeps its factors.
+    reciprocal = Length.define_unit(
+        "lab:reciprocal", reference=u.angstrom, scale=1 / u.lab_sqrt2.scale
+    )
+    area = u.lab_sqrt2(1.0) * reciprocal(1.0)
+    assert area.unit is not u.angstrom_squared
+    assert Area.parse(area.to_dict(), units=(reciprocal,)).unit == area.unit
+    assert (u.joule(1.0) / u.meter(1.0)).unit is u.newton
+    force = u.eV(1.0) / u.lab_sqrt2(1.0)
+    assert Force.parse(force.to_dict()).unit == force.unit
+    assert ASE.unit_for(Mass) is u.dalton
 
 
 def test_unit_lookup() -> None:

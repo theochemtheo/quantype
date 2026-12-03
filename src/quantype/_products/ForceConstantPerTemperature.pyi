@@ -15,7 +15,7 @@ from quantype._constants.Entropy import _EntropyConstant
 from quantype._constants.ForceConstant import _ForceConstantConstant
 from quantype._constants.Temperature import _TemperatureConstant
 from quantype._generated import Area,Dimensionless,Entropy,ForceConstant,Temperature
-from quantype.core import(Constant,Quantity,Unit,_IntArray,_Numerical,_Operand,_Scalar,)
+from quantype.core import(Constant,Quantity,Unit,_BackendResult,_FloatResult,_IntArray,_Numerical,_Operand,_PythonFloat,_Scalar,)
 from quantype.kinds import(DimensionlessKind,Div,ForceConstantKind,Mul,TemperatureKind,)
 from quantype.products import ForceConstantPerTemperature as _C
 from quantype.systems import AnySystem,NoSystem,UnitSystem
@@ -216,6 +216,11 @@ class ForceConstantPerTemperature(Quantity[Div[ForceConstantKind,TemperatureKind
  def from_magnitude[W](cls,value:W,unit:Unit[Div[ForceConstantKind,TemperatureKind]])->_C[W,NoSystem]:...
  @_v
  def apply(self,function:Callable[[V],V],/)->_C[V,S]:...
+ @_o
+ @_v
+ def map_storage(self,convert:Callable[[V],_BackendResult],/)->_C[_BackendResult,S]:...
+ @_o
+ def map_storage(self,convert:Callable[[V],_PythonFloat[_FloatResult]|_BackendResult],/)->_C[_FloatResult|_BackendResult,S]:...
 class _ForceConstantPerTemperatureConstant(Constant[Div[ForceConstantKind,TemperatureKind]]):
  @_v
  def to_system[T:AnySystem](self,system:type[T])->_C[float,T]:...

@@ -46,11 +46,26 @@ def test_typed_constructor_converts_storage_and_units() -> None:
     assert zero.magnitude(u.kelvin) == 273.15
 
 
+def test_map_storage_preserves_a_floating_ndarray_subclass() -> None:
+    class Samples(np.ndarray[tuple[int, ...], np.dtype[Any]]):
+        pass
+
+    raw = np.array([3.25, 4.5]).view(Samples)
+    source = u.nm(raw)
+    assert source.map_storage(lambda a: a).magnitude(u.nm) is raw
+    with pytest.raises(TypeError):
+        source.map_storage(lambda a: a.astype(np.int64))
+
+
 def test_import_defers_numerical_dependencies() -> None:
-    code = (
-        "import sys; import quantype; "
-        "assert not {'numpy', 'scipy', 'torch', 'jax', 'pydantic'} & sys.modules.keys()"
-    )
+    code = """
+import sys
+import quantype
+assert not {'numpy', 'scipy', 'torch', 'jax', 'pydantic'} & sys.modules.keys()
+import numpy as np
+assert quantype.u.nm(2.0).map_storage(np.float32).dtype == np.float32
+assert not {'torch', 'jax'} & sys.modules.keys()
+"""
     subprocess.run([sys.executable, "-c", code], check=True)  # noqa: S603
 
 

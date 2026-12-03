@@ -21,14 +21,14 @@ from quantype import (
     constants,
     u,
 )
-from quantype.kinds import ChargeKind, LengthKind, Mul, TimeKind
+from quantype.kinds import ChargeKind, Div, LengthKind, Mul, TimeKind
 from quantype.products import (
     LengthEntropy,
     LengthTime,
     PerLength,
     VelocitySquared,
 )
-from quantype.systems import SI
+from quantype.systems import SI, AnySystem
 
 Array = npt.NDArray[np.float64]
 m = Mass[float](1.0, u.Da)
@@ -90,6 +90,17 @@ assert_type(length * t * q, Quantity[Mul[Mul[LengthKind, TimeKind], ChargeKind],
 assert_type(
     q * (length * t), Quantity[Mul[ChargeKind, Mul[LengthKind, TimeKind]], float]
 )
+
+type Tree = Mul[Mul[LengthKind, TimeKind], ChargeKind]
+
+
+def structural_ratio[S: AnySystem](
+    d: Length[float, S], tree: Quantity[Tree, float]
+) -> None:
+    assert_type(d / tree, Quantity[Div[LengthKind, Tree], float, S])
+
+
+structural_ratio(length.to_system(SI), length * t * q)
 
 # apply keeps the quantity's own class, product classes included, and storage.
 assert_type(lengths.apply(np.sort), Length[Array])

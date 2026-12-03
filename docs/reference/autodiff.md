@@ -45,7 +45,7 @@ sequences do not have equally precise static result kinds. See
 | `ujax.grad(function, argnums=0)` | Callable returning the derivative of a scalar quantity output |
 | `ujax.value_and_grad(function, argnums=0)` | Callable returning `(output, derivatives)` from one model evaluation |
 | `ujax.hessian(function, argnums=0)` | Callable returning a full Hessian for one positional quantity argument |
-| `ujax.jit(fun)` | Compiled callable with the original callable's static signature |
+| `ujax.jit(fun, *, donate_argnums=())` | Compiled callable with the original callable's static signature |
 | `ujax.vmap(fun, in_axes=0, out_axes=0)` | Vectorized callable; static signature preserved, shapes not tracked |
 
 `grad` / `value_and_grad` accept integer or tuple-of-integer `argnums`; an
@@ -92,6 +92,46 @@ are displayed in reference units without a system, or system units when bound.
 JAX float64 requires x64 support enabled. Explicit unavailable dtype requests
 raise, rather than silently fall back. Constructors avoid host transfer of
 existing backend arrays; pytree reconstruction does not coerce tracer leaves.
+
+### Donating original JAX storage
+
+Use `step = ujax.jit(kernel, donate_argnums=0)` when you can give up the
+first input's storage. `donate_argnums` accepts one nonnegative index or a tuple
+of distinct nonnegative indices; pass the selected arguments **positionally**.
+Each index selects the whole argument, including all leaves of a JAX pytree
+(for example a tuple of quantities and a dictionary of arrays). Other arguments,
+including keywords, use the ordinary boundary and are not donated.
+The opt-in wrapper is a callable, not the native JAX staging interface
+(`.lower()` and other compiled-function methods are not exposed).
+
+For a selected `NoSystem` quantity backed by a real floating JAX array, the
+adapter passes the **stored array** to JAX and converts it to reference units
+inside the compiled kernel. Changing storage or display units shares a trace
+when the stored and reference-unit arrays have the same respective JAX
+signatures (shape, dtype and weak type). A nonidentity conversion works in
+float64 with x64 enabled, otherwise float32, then restores the storage dtype
+for strongly typed arrays when available. As in ordinary JIT, changing x64
+settings after creating an array can give a converted value a different dtype
+from an unconverted one. A weakly typed scalar stays weak. Factors outside
+working precision raise `ValueError`. With JIT disabled, the original function
+runs directly and no storage is donated. During compilation, the model sees
+the same kind, system and units as in ordinary `jax.jit`. Bound
+quantities already use system values. Plain arrays and other JAX-compatible
+leaves flatten normally; host arrays have no original device buffer to donate.
+The empty default leaves ordinary `ujax.jit` behavior unchanged.
+
+Treat donated inputs (and aliases, including `.to(...)` views) as consumed;
+do not pass the same buffer more than once. Reuse depends on the device, kernel
+and compatible output shapes and dtypes. A surrounding transform such as
+`vmap` or `grad` can flatten inputs before the donating call, so do not rely on
+original-buffer donation through it. To compile a physical derivative with
+this boundary, use `ujax.jit(ujax.grad(model), donate_argnums=0)`: the gradient
+acts on reference or system values, not the conversion parameters.
+
+Moving the conversion neither preserves the input display unit nor eliminates
+rounding. For bitwise identity in a **known storage unit**, pass
+`q.magnitude(unit)` to a raw donating JAX kernel and wrap its result with
+`Length.from_magnitude(result, unit)` (or the corresponding quantity class).
 
 ## Torch API and graph lifetime
 

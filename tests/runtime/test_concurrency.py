@@ -51,21 +51,28 @@ from quantype._internal._unit import get_unit
 
 race(lambda: (get_unit("nanometer"), get_unit("kcal_per_mol")))
 """,
+    "inherited unit specifications": """\
+from quantype._internal._registry import unit_specs
+from quantype.catalogue import builtin_catalogue
+
+race(lambda: (unit_specs(), builtin_catalogue().units["joule"]))
+assert results[0][0]["joule"] is results[0][1]
+""",
     "reentrant catalogue lookup": """\
 from quantype import u
 from quantype._internal import _registry
 
-unit_specs = _registry.unit_specs
+definitions = _registry.definitions
 seen = []
 
 
-def reenter():
-    _registry.unit_specs = unit_specs
+def reenter(values):
+    _registry.definitions = definitions
     seen.append(u.nm)
-    return unit_specs()
+    return definitions(values)
 
 
-_registry.unit_specs = reenter
+_registry.definitions = reenter
 assert u.nm is seen[0]
 """,
     "synthetic system unit": """\

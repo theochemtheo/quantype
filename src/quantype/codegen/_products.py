@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING
 
 from quantype.codegen._render import (
     CONSTANT_PROTOCOLS,
+    CORE_TYPES,
     HEADER,
     OVERLAPS,
     PROTOCOL_MEMBERS,
@@ -21,6 +22,7 @@ from quantype.codegen._render import (
     adopting,
     adopting_members,
     binary,
+    map_storage_stub,
     method_overloads,
     numpy_imports,
     overloads,
@@ -36,14 +38,7 @@ if TYPE_CHECKING:
 # ruff: noqa: E501
 
 _TYPING = ("Any", "Literal", "overload", "override")
-_CORE = (
-    "Constant",
-    "Unit",
-    "_IntArray",
-    "_Numerical",
-    "_Operand",
-    "_Scalar",
-)
+_CORE = ("Constant", "Unit", "_Operand", *CORE_TYPES)
 
 
 def _entry_signatures(method: str, pair: str, right: str, result: str) -> list[str]:
@@ -139,6 +134,7 @@ def pair_class(pair: Pair, table: Table) -> str:
     text += f"    @classmethod\n    @override\n    def from_value[W, T: UnitSystem](cls, value: W, system: type[T]) -> {name}[W, T]: ...\n"
     text += f"    @classmethod\n    @override\n    def from_magnitude[W](cls, value: W, unit: Unit[{pair.marker}]) -> {name}[W, NoSystem]: ...\n"
     text += f"    @override\n    def apply(self, function: Callable[[V], V], /) -> {name}[V, S]: ...\n"
+    text += map_storage_stub(f"{name}[{{}}, S]")
     return text
 
 

@@ -13,7 +13,7 @@ from quantype._constants.Dimensionless import _DimensionlessConstant
 from quantype._constants.DipoleMoment import _DipoleMomentConstant
 from quantype._constants.ElectronDensity import _ElectronDensityConstant
 from quantype._generated import Dimensionless,DipoleMoment,ElectronDensity
-from quantype.core import(Constant,Quantity,Unit,_IntArray,_Numerical,_Operand,_Scalar,)
+from quantype.core import(Constant,Quantity,Unit,_BackendResult,_FloatResult,_IntArray,_Numerical,_Operand,_PythonFloat,_Scalar,)
 from quantype.kinds import(DimensionlessKind,DipoleMomentKind,Div,ElectronDensityKind,Mul,)
 from quantype.products import ElectronDensityDipoleMoment as _C
 from quantype.systems import AnySystem,NoSystem,UnitSystem
@@ -150,6 +150,11 @@ class ElectronDensityDipoleMoment(Quantity[Mul[ElectronDensityKind,DipoleMomentK
  def from_magnitude[W](cls,value:W,unit:Unit[Mul[ElectronDensityKind,DipoleMomentKind]])->_C[W,NoSystem]:...
  @_v
  def apply(self,function:Callable[[V],V],/)->_C[V,S]:...
+ @_o
+ @_v
+ def map_storage(self,convert:Callable[[V],_BackendResult],/)->_C[_BackendResult,S]:...
+ @_o
+ def map_storage(self,convert:Callable[[V],_PythonFloat[_FloatResult]|_BackendResult],/)->_C[_FloatResult|_BackendResult,S]:...
 class _ElectronDensityDipoleMomentConstant(Constant[Mul[ElectronDensityKind,DipoleMomentKind]]):
  @_v
  def to_system[T:AnySystem](self,system:type[T])->_C[float,T]:...

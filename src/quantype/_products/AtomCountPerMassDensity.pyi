@@ -13,7 +13,7 @@ from quantype._constants.AtomCount import _AtomCountConstant
 from quantype._constants.Dimensionless import _DimensionlessConstant
 from quantype._constants.MassDensity import _MassDensityConstant
 from quantype._generated import AtomCount,Dimensionless,MassDensity
-from quantype.core import(Constant,Quantity,Unit,_IntArray,_Numerical,_Operand,_Scalar,)
+from quantype.core import(Constant,Quantity,Unit,_BackendResult,_FloatResult,_IntArray,_Numerical,_Operand,_PythonFloat,_Scalar,)
 from quantype.kinds import AtomCountKind,DimensionlessKind,Div,MassDensityKind,Mul
 from quantype.products import AtomCountPerMassDensity as _C
 from quantype.systems import AnySystem,NoSystem,UnitSystem
@@ -174,6 +174,11 @@ class AtomCountPerMassDensity(Quantity[Div[AtomCountKind,MassDensityKind],V,S]):
  def from_magnitude[W](cls,value:W,unit:Unit[Div[AtomCountKind,MassDensityKind]])->_C[W,NoSystem]:...
  @_v
  def apply(self,function:Callable[[V],V],/)->_C[V,S]:...
+ @_o
+ @_v
+ def map_storage(self,convert:Callable[[V],_BackendResult],/)->_C[_BackendResult,S]:...
+ @_o
+ def map_storage(self,convert:Callable[[V],_PythonFloat[_FloatResult]|_BackendResult],/)->_C[_FloatResult|_BackendResult,S]:...
 class _AtomCountPerMassDensityConstant(Constant[Div[AtomCountKind,MassDensityKind]]):
  @_v
  def to_system[T:AnySystem](self,system:type[T])->_C[float,T]:...

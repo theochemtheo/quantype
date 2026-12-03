@@ -20,9 +20,9 @@ COMMANDS = {
 }
 
 
-def _check(project: Path, command: tuple[str, ...], path: str) -> tuple[int, str]:
+def _check(project: Path, command: tuple[str, ...], *paths: str) -> tuple[int, str]:
     result = subprocess.run(  # noqa: S603 -- fixed checker commands, no shell
-        (*command, path),
+        (*command, *paths),
         cwd=project,
         capture_output=True,
         text=True,
@@ -37,7 +37,11 @@ def _check(project: Path, command: tuple[str, ...], path: str) -> tuple[int, str
 @pytest.mark.parametrize("checker", COMMANDS)
 def test_generated_consumer(generated_project: Path, checker: str) -> None:
     command = COMMANDS[checker]
-    returncode, output = _check(generated_project, command, "consumer.py")
+    # ty's plain float return annotation includes int, even in a union.
+    positives = (
+        ("consumer.py",) if checker == "ty" else ("consumer.py", "float_union.py")
+    )
+    returncode, output = _check(generated_project, command, *positives)
     assert returncode == 0, output
 
     # Negative generated consumers need per-line diagnostics, not just a

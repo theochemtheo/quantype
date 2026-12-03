@@ -16,7 +16,7 @@ from quantype._constants.Mass import _MassConstant
 from quantype._constants.Time import _TimeConstant
 from quantype._constants.Velocity import _VelocityConstant
 from quantype._generated import Acceleration,Dimensionless,Force,Mass,Time,Velocity
-from quantype.core import(Constant,Quantity,Unit,_IntArray,_Numerical,_Operand,_Scalar,)
+from quantype.core import(Constant,Quantity,Unit,_BackendResult,_FloatResult,_IntArray,_Numerical,_Operand,_PythonFloat,_Scalar,)
 from quantype.kinds import DimensionlessKind,Div,ForceKind,MassKind,Mul
 from quantype.products import MassPerForce as _C
 from quantype.systems import AnySystem,NoSystem,UnitSystem
@@ -245,6 +245,11 @@ class MassPerForce(Quantity[Div[MassKind,ForceKind],V,S]):
  def from_magnitude[W](cls,value:W,unit:Unit[Div[MassKind,ForceKind]])->_C[W,NoSystem]:...
  @_v
  def apply(self,function:Callable[[V],V],/)->_C[V,S]:...
+ @_o
+ @_v
+ def map_storage(self,convert:Callable[[V],_BackendResult],/)->_C[_BackendResult,S]:...
+ @_o
+ def map_storage(self,convert:Callable[[V],_PythonFloat[_FloatResult]|_BackendResult],/)->_C[_FloatResult|_BackendResult,S]:...
 class _MassPerForceConstant(Constant[Div[MassKind,ForceKind]]):
  @_v
  def to_system[T:AnySystem](self,system:type[T])->_C[float,T]:...

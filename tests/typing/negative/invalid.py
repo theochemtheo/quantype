@@ -4,6 +4,7 @@ from collections.abc import Hashable
 
 import numpy as np
 import numpy.typing as npt
+import torch
 
 import quantype.numpy as qnp
 from quantype import (
@@ -13,12 +14,24 @@ from quantype import (
     Force,
     Length,
     Pressure,
+    Quantity,
     Temperature,
     Time,
+    ujax,
 )
 from quantype import units as u
 from quantype.catalogue import require_generated_format
-from quantype.systems import ASE, SI, AnySystem, Atomistic, Metal, NoSystem, UnitSystem
+from quantype.kinds import ChargeKind, LengthKind, Mul
+from quantype.systems import (
+    ASE,
+    SI,
+    AnySystem,
+    Atomistic,
+    Metal,
+    NoSystem,
+    Real,
+    UnitSystem,
+)
 
 
 def energy_only(value: Energy[float]) -> None:
@@ -34,6 +47,7 @@ def per_atom_only(value: EnergyPerAtom[float]) -> None:
 
 
 energy_only(1.0 * u.angstrom)  # error
+ujax.jit(energy_only, donate_argnums=0)(1.0 * u.angstrom)  # error
 bad_addition = (1.0 * u.eV) + (1.0 * u.angstrom)  # error
 bad_conversion = (1.0 * u.angstrom).to(u.eV)  # error
 pressure_only((1.0 * u.eV) / ((1.0 * u.angstrom) ** 3))  # error
@@ -88,6 +102,21 @@ def work[S: UnitSystem](f: Force[float, S], d: Length[float, S]) -> Energy[float
 
 mixed_generic = work(e_si / x_si, x_metal)  # error
 
+
+def mixed_products[S: UnitSystem](
+    si: Length[float, SI],
+    real: Length[float, Real],
+    time: Time[float, Real],
+    generic: Length[float, S],
+    tree: Quantity[Mul[LengthKind, ChargeKind], float, Real],
+) -> None:
+    _mixed_product = si * real  # error
+    _mixed_division = si / time  # error
+    _mixed_generic_division = generic / time  # error
+    _mixed_structural_division = si / tree  # error
+    _mixed_maximum = qnp.maximum(si, real)  # error
+
+
 # Without a system there are no raw numbers. Arithmetic adopts the other
 # operand's system, but parameters don't.
 x_none = Length[float](2.0, u.nm)
@@ -117,7 +146,22 @@ def _pair(raw: float) -> npt.NDArray[np.float64]:
     return np.array([raw, raw])
 
 
+def _integer(_: object) -> int:
+    return 1
+
+
+def _integer_or_array(raw: npt.NDArray[np.float32]) -> int | npt.NDArray[np.float32]:
+    return int(raw.flat[0]) if raw.size == 1 else raw
+
+
 apply_keeps_the_storage = Length[float](1.0, u.nm).apply(_pair)  # error
+length_array = Length.from_magnitude(np.array([3.25], dtype=np.float32), u.nm)
+length_array.apply(torch.as_tensor)  # error
+length_array.map_storage(lambda _: "not storage")  # error
+length_array.map_storage(lambda _: 1)  # error
+length_array.map_storage(_integer)  # error
+length_array.map_storage(_integer_or_array)  # error
+unbound_storage_value = length_array.map_storage(torch.as_tensor).value  # error
 any_system_is_no_system = x_si.to_system(AnySystem)  # error
 mixed_kinds_in_numpy = qnp.maximum(2.0 * u.nm, 2.0 * u.eV)  # error
 float_stack: Energy[float] = qnp.stack([1.0 * u.eV, 2.0 * u.eV])  # error

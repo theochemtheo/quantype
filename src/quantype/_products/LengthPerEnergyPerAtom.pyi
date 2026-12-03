@@ -15,7 +15,7 @@ from quantype._constants.EnergyPerAtom import _EnergyPerAtomConstant
 from quantype._constants.Force import _ForceConstant
 from quantype._constants.Length import _LengthConstant
 from quantype._generated import AtomCount,Dimensionless,EnergyPerAtom,Force,Length
-from quantype.core import(Constant,Quantity,Unit,_IntArray,_Numerical,_Operand,_Scalar,)
+from quantype.core import(Constant,Quantity,Unit,_BackendResult,_FloatResult,_IntArray,_Numerical,_Operand,_PythonFloat,_Scalar,)
 from quantype.kinds import DimensionlessKind,Div,EnergyPerAtomKind,LengthKind,Mul
 from quantype.products import LengthPerEnergyPerAtom as _C
 from quantype.systems import AnySystem,NoSystem,UnitSystem
@@ -216,6 +216,11 @@ class LengthPerEnergyPerAtom(Quantity[Div[LengthKind,EnergyPerAtomKind],V,S]):
  def from_magnitude[W](cls,value:W,unit:Unit[Div[LengthKind,EnergyPerAtomKind]])->_C[W,NoSystem]:...
  @_v
  def apply(self,function:Callable[[V],V],/)->_C[V,S]:...
+ @_o
+ @_v
+ def map_storage(self,convert:Callable[[V],_BackendResult],/)->_C[_BackendResult,S]:...
+ @_o
+ def map_storage(self,convert:Callable[[V],_PythonFloat[_FloatResult]|_BackendResult],/)->_C[_FloatResult|_BackendResult,S]:...
 class _LengthPerEnergyPerAtomConstant(Constant[Div[LengthKind,EnergyPerAtomKind]]):
  @_v
  def to_system[T:AnySystem](self,system:type[T])->_C[float,T]:...

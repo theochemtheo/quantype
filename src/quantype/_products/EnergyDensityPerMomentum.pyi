@@ -13,7 +13,7 @@ from quantype._constants.Dimensionless import _DimensionlessConstant
 from quantype._constants.EnergyDensity import _EnergyDensityConstant
 from quantype._constants.Momentum import _MomentumConstant
 from quantype._generated import Dimensionless,EnergyDensity,Momentum
-from quantype.core import(Constant,Quantity,Unit,_IntArray,_Numerical,_Operand,_Scalar,)
+from quantype.core import(Constant,Quantity,Unit,_BackendResult,_FloatResult,_IntArray,_Numerical,_Operand,_PythonFloat,_Scalar,)
 from quantype.kinds import DimensionlessKind,Div,EnergyDensityKind,MomentumKind,Mul
 from quantype.products import EnergyDensityPerMomentum as _C
 from quantype.systems import AnySystem,NoSystem,UnitSystem
@@ -174,6 +174,11 @@ class EnergyDensityPerMomentum(Quantity[Div[EnergyDensityKind,MomentumKind],V,S]
  def from_magnitude[W](cls,value:W,unit:Unit[Div[EnergyDensityKind,MomentumKind]])->_C[W,NoSystem]:...
  @_v
  def apply(self,function:Callable[[V],V],/)->_C[V,S]:...
+ @_o
+ @_v
+ def map_storage(self,convert:Callable[[V],_BackendResult],/)->_C[_BackendResult,S]:...
+ @_o
+ def map_storage(self,convert:Callable[[V],_PythonFloat[_FloatResult]|_BackendResult],/)->_C[_FloatResult|_BackendResult,S]:...
 class _EnergyDensityPerMomentumConstant(Constant[Div[EnergyDensityKind,MomentumKind]]):
  @_v
  def to_system[T:AnySystem](self,system:type[T])->_C[float,T]:...

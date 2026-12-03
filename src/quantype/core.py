@@ -48,6 +48,7 @@ from quantype._internal._storage import (
     is_floating,
     keep_storage,
     real_operand,
+    rescale,
 )
 from quantype._internal._storage_units import (
     ComposedUnit,
@@ -72,7 +73,7 @@ from quantype._internal._systems import (
     require_any_system,
     require_system,
 )
-from quantype._internal._unit import Unit, get_unit
+from quantype._internal._unit import Unit, get_unit, relative_unit
 
 __all__ = ["Constant", "Quantity", "Unit"]
 
@@ -95,19 +96,6 @@ def _rescaled(raw: Any, scale: float) -> Any:
     return raw if scale == 1.0 else raw * scale
 
 
-def _between(raw: Any, source: float, target: float) -> Any:
-    """Numbers in a unit of scale ``source`` in one of scale ``target``.
-
-    As in ``rescale``, the factor is a ratio of at least 1, so exact ratios
-    such as 10 stay exact both ways.
-    """
-    if source == target:
-        return raw
-    if source > target:
-        return raw * (source / target)
-    return raw / (target / source)
-
-
 # Array and tensor methods that keep the backend, which apply runs, and ones
 # that read or leave the numbers, which need a unit first.
 _STORAGE_METHODS = frozenset(
@@ -116,23 +104,26 @@ _STORAGE_METHODS = frozenset(
 _READ_METHODS = frozenset({"numpy", "tolist", "backward", "block_until_ready"})
 
 
-def _check_raw(value: Any, context: str) -> None:
+def _check_raw(value: Any, context: str, *, allow_int: bool = True) -> None:
     """Raw numbers a quantity can keep as they are: real, and floating if arrays."""
     # Trusted wraps run once per array read, and the general checks cost 0.5 µs.
     kind = type(cast("object", value))
     if kind is float:
         return
     numpy = sys.modules.get("numpy")
-    if kind is getattr(numpy, "ndarray", None) and value.dtype.kind == "f":
+    if isinstance(value, getattr(numpy, "ndarray", ())) and value.dtype.kind == "f":
         return
     if real_operand(value) is None:
         raise TypeError(
             f"{context} real numbers or a numerical array; "
             f"received {type(value).__name__}"
         )
-    if not isinstance(value, (int, float)) and not is_floating(value):
+    if isinstance(value, float) or (allow_int and isinstance(value, int)):
+        return
+    dtype = getattr(value, "dtype", None)
+    if dtype is None or not is_floating(value):
         raise TypeError(
-            f"{context} a floating dtype; received {value.dtype}. "
+            f"{context} a floating dtype; received {dtype or kind.__name__}. "
             "Convert first, as in raw.astype(float)"
         )
 
@@ -265,7 +256,7 @@ def _composite(
     """
     stored, shown = _result_units(kind, storage, display)
     if stored is not storage:
-        raw = keep_storage(raw, _between(raw, storage.scale, stored.scale))
+        raw = rescale(raw, storage.scale, stored.scale)
     return _wrap(kind, raw, NoSystem, display=shown, storage=stored)
 
 
@@ -276,18 +267,34 @@ def _product(
     left: Quantity[Any, Any, Any],
     right: Quantity[Any, Any, Any],
 ) -> Quantity[Any, Any, Any]:
-    """``_composite`` for a product or quotient, in one lookup: the hot path."""
-    stored, display, source, target = _product_units(
-        operation,
-        kind,
-        cast("Unit[Any]", left._storage),
-        cast("Unit[Any]", right._storage),
-        cast("Unit[Any]", left._display or left.unit),
-        cast("Unit[Any]", right._display or right.unit),
-    )
-    if source != target:
-        raw = keep_storage(raw, _between(raw, source, target))
-    return _wrap(kind, raw, NoSystem, display=display, storage=stored)
+    if left._storage is None:
+        scale = _product_scale(
+            left._system, left._semantic, right._semantic, kind, operation
+        )
+        raw = _rescaled(raw, scale)
+        stored = display = None
+    else:
+        stored, display, source, target = _product_units(
+            operation,
+            kind,
+            left._storage,
+            cast("Unit[Any]", right._storage),
+            cast("Unit[Any]", left._display or left.unit),
+            cast("Unit[Any]", right._display or right.unit),
+        )
+        if source != target:
+            raw = rescale(raw, source, target)
+    if (
+        type(raw) is not float
+        and (numpy := sys.modules.get("numpy")) is not None
+        and isinstance(raw, getattr(numpy, "generic", ()))
+        and (
+            isinstance(left._value, numpy.ndarray)
+            or isinstance(right._value, numpy.ndarray)
+        )
+    ):
+        raw = numpy.asarray(raw)
+    return _wrap(kind, raw, left._system, display=display, storage=stored)
 
 
 @cache
@@ -450,13 +457,7 @@ class Quantity[K, V, S: AnySystem]:
         require_unit(reference, cls._kind)
         if reference.semantic is not cls._semantic:
             raise ValueError(kind_mismatch(cls._semantic, reference.semantic))
-        return Unit(
-            name,
-            reference.semantic,
-            reference.scale * scale,
-            reference.scale * offset + reference.offset,
-            symbol,
-        )
+        return relative_unit(name, reference, scale, offset, symbol)
 
     @classmethod
     def unit_named(cls, name: str, *, units: tuple[Unit[Any], ...] = ()) -> Unit[K]:
@@ -622,7 +623,7 @@ class Quantity[K, V, S: AnySystem]:
         if selected is None:
             return self._value
         self._check_unit(selected)
-        from quantype._internal._storage import rescale, unit_conversion
+        from quantype._internal._storage import unit_conversion
 
         storage = self._storage
         if storage is None:
@@ -706,7 +707,7 @@ class Quantity[K, V, S: AnySystem]:
                 source = cast("type[UnitSystem]", self._system)
                 storage = system_unit(source, self._semantic)
         elif target is not self._system:
-            from quantype._internal._storage import rescale, warn_if_out_of_range
+            from quantype._internal._storage import warn_if_out_of_range
 
             # Temperatures share kelvin-scaled bases, so there is never an offset.
             source_scale = (
@@ -718,12 +719,7 @@ class Quantity[K, V, S: AnySystem]:
             storage = None
             converted = rescale(raw, source_scale, target_scale)
             if type(raw).__module__.startswith("numpy"):
-                import numpy as np
-
-                exact = np.asarray(raw, dtype=np.float64) * (
-                    source_scale / target_scale
-                )
-                warn_if_out_of_range(exact, converted)
+                warn_if_out_of_range(raw, converted, source_scale / target_scale)
             raw = converted
         return cast(
             "Quantity[K, V, Any]",
@@ -766,7 +762,7 @@ class Quantity[K, V, S: AnySystem]:
         physical result whatever unit the numbers are in: sorting, slicing,
         reshaping, detaching, or moving to a device, but not ``np.log`` or
         adding a constant. Nothing checks that. It returns numbers of the same
-        backend; to change backend, construct from ``.magnitude(unit)``.
+        backend; to change backend, use ``map_storage``.
         """
         result: Any = function(self._value)
         if isinstance(result, Quantity):
@@ -777,9 +773,19 @@ class Quantity[K, V, S: AnySystem]:
         if before != after and not isinstance(result, type(self._value)):
             raise TypeError(
                 f"apply's function must keep {before} storage; received {after}. "
-                "To change backend, construct from .magnitude(unit)"
+                "To change backend, use map_storage"
             )
         return self._with(result)
+
+    def map_storage[W](self, convert: Callable[[V], W], /) -> Quantity[K, W, S]:
+        """Convert stored numbers without changing the kind, system or units.
+
+        The converter chooses dtype, ownership, device and autograd behavior.
+        It must return equivalent numbers in the storage unit, not the display unit.
+        """
+        raw = convert(self._value)
+        _check_raw(raw, "map_storage's converter must return", allow_int=False)
+        return cast("Quantity[K, W, S]", self._with(raw))
 
     def _scaled(self, raw: Any) -> Self:
         """Scaling keeps the display unit, unless it has an offset (°C).
@@ -806,13 +812,13 @@ class Quantity[K, V, S: AnySystem]:
         """``other``'s numbers in this quantity's storage unit, or system's units."""
         if self._storage is None or other._storage is None:
             return other._value
-        return _between(other._value, other._storage.scale, self._storage.scale)
+        return rescale(other._value, other._storage.scale, self._storage.scale)
 
     def _reference(self) -> Any:
         """The numbers in the reference units."""
         if self._storage is None:
             return self._value
-        return _between(self._value, self._storage.scale, 1.0)
+        return rescale(self._value, self._storage.scale, 1.0)
 
     def _is_dimensionless(self) -> bool:
         semantic = self._semantic
@@ -852,7 +858,20 @@ class Quantity[K, V, S: AnySystem]:
         kind = addition(left._semantic, right._semantic, subtract=subtract)
         lhs: Any = left._value
         aligned: Any = left._aligned(right)
-        raw = lhs - aligned if subtract else lhs + aligned
+        if (
+            aligned is not right._value
+            and (numpy := sys.modules.get("numpy")) is not None
+            and hasattr(numpy, "ndarray")
+            and type(aligned) is type(lhs) is type(right._value) is numpy.ndarray
+            and aligned.ndim > 0
+            and aligned.shape == lhs.shape
+            and aligned.dtype == lhs.dtype
+            and aligned.dtype.isnative
+        ):
+            # Rescaling a plain ndarray allocated aligned; neither input owns it.
+            raw = (numpy.subtract if subtract else numpy.add)(lhs, aligned, out=aligned)
+        else:
+            raw = lhs - aligned if subtract else lhs + aligned
         storage = left._storage
         if storage is not None:
             storage = recast(kind, storage)
@@ -879,12 +898,7 @@ class Quantity[K, V, S: AnySystem]:
                 left, rhs = left._adopted(rhs)
                 lhs = left._value
             kind = product("mul", left._semantic, rhs._semantic)
-            if left._storage is not None and rhs._storage is not None:
-                return _product("mul", kind, lhs * rhs._value, left, rhs)
-            scale = _product_scale(
-                left._system, left._semantic, rhs._semantic, kind, "mul"
-            )
-            return _wrap(kind, _rescaled(lhs * rhs._value, scale), left._system)
+            return _product("mul", kind, lhs * rhs._value, left, rhs)
         if isinstance(other, Constant):
             return NotImplemented  # the constant adopts this quantity's system
         return self._scaled(keep_storage(lhs, lhs * self._operand(other)))
@@ -900,12 +914,7 @@ class Quantity[K, V, S: AnySystem]:
                 left, rhs = left._adopted(rhs)
                 lhs = left._value
             kind = product("div", left._semantic, rhs._semantic)
-            if left._storage is not None and rhs._storage is not None:
-                return _product("div", kind, lhs / rhs._value, left, rhs)
-            scale = _product_scale(
-                left._system, left._semantic, rhs._semantic, kind, "div"
-            )
-            return _wrap(kind, _rescaled(lhs / rhs._value, scale), left._system)
+            return _product("div", kind, lhs / rhs._value, left, rhs)
         if isinstance(other, Constant):
             return NotImplemented  # the constant adopts this quantity's system
         return self._scaled(keep_storage(lhs, lhs / self._operand(other)))
@@ -1005,8 +1014,8 @@ class Quantity[K, V, S: AnySystem]:
         if mine is None or theirs is None or mine.scale == theirs.scale:
             return self._value, other._value
         if mine.scale > theirs.scale:
-            return self._value, _between(other._value, theirs.scale, mine.scale)
-        return _between(self._value, mine.scale, theirs.scale), other._value
+            return self._value, rescale(other._value, theirs.scale, mine.scale)
+        return rescale(self._value, mine.scale, theirs.scale), other._value
 
     def _ordered(
         self, other: Quantity[Any, Any, Any], compare: Callable[[Any, Any], Any]
@@ -1021,8 +1030,8 @@ class Quantity[K, V, S: AnySystem]:
         mine, theirs = self._storage, other._storage
         if mine is None or theirs is None or mine.scale == theirs.scale:
             return compare(self._value, other._value)
-        into_theirs = _between(self._value, mine.scale, theirs.scale)
-        into_mine = _between(other._value, theirs.scale, mine.scale)
+        into_theirs = rescale(self._value, mine.scale, theirs.scale)
+        into_mine = rescale(other._value, theirs.scale, mine.scale)
         equal = _either(into_theirs == other._value, self._value == into_mine)
         if compare is operator.eq:
             return equal
@@ -1552,7 +1561,7 @@ def _unit_named(
         raise TypeError("unit_named requires a named quantity class")
     if not isinstance(name, str):  # pyright: ignore[reportUnnecessaryIsInstance]
         raise TypeError(f"Unit names are strings; received {type(name).__name__}")
-    return unit_of_kind(name, cast("Kind", cls._semantic), units, system)
+    return unit_of_kind(name, cls._semantic, units, system)
 
 
 def _parse(

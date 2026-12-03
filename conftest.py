@@ -7,7 +7,7 @@ import shutil
 import sys
 import tomllib
 from collections.abc import Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from importlib.util import find_spec
 from pathlib import Path
 from typing import cast
@@ -308,7 +308,10 @@ def _documentation_cwd(
 
 @pytest.fixture(scope="session")
 def catalogue() -> Catalogue:
-    return builtin_catalogue().extend(
+    builtin = builtin_catalogue()
+    # This application defines atomic time by its binary64 value, not CODATA.
+    units = {**builtin.units, "atomic_time": replace(builtin.units["atomic_time"])}
+    return replace(builtin, units=units).extend(
         quantities={
             "SurfaceTension": QuantitySpec((-2, 1, 0, 0, 0, 0, 0, 0), "surface_tension")
         },

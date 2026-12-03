@@ -21,7 +21,7 @@ class StorageRangeWarning(RuntimeWarning):
     """Converted values overflowed, or lost precision as subnormals, in storage."""
 
 
-def warn_if_out_of_range(working: Any, stored: Any) -> None:
+def warn_if_out_of_range(working: Any, stored: Any, scale: float = 1.0) -> None:
     """Check narrow NumPy storage on the host; traced backends are not checked."""
     import numpy as np
 
@@ -33,6 +33,8 @@ def warn_if_out_of_range(working: Any, stored: Any) -> None:
     ):
         return
     exact = np.asarray(working, dtype=np.float64)
+    if scale != 1.0:
+        exact = exact * scale
     narrow = np.asarray(stored)
     tiny = float(np.finfo(cast("Any", dtype)).tiny)
     with np.errstate(all="ignore"):
@@ -122,9 +124,9 @@ def _real_numerical(value: Any, module: str) -> bool:
         )
     import jax.numpy as jnp
 
-    dtype = getattr(value, "dtype", None)
-    return dtype is not None and (
-        jnp.issubdtype(dtype, jnp.floating) or jnp.issubdtype(dtype, jnp.integer)
+    return isinstance(value, jnp.ndarray) and (
+        jnp.issubdtype(value.dtype, jnp.floating)
+        or jnp.issubdtype(value.dtype, jnp.integer)
     )
 
 
@@ -303,7 +305,7 @@ def convert(
 def unit_conversion(
     value: Any, scale: float, offset: float, *, inverse: bool = False
 ) -> Any:
-    """Apply an affine conversion without narrowing factors or changing storage.
+    """Apply an affine conversion in working precision, retaining floating storage.
 
     Existing low-precision input rounding is irreversible. Working precision
     avoids additional overflow/underflow from casting the conversion factors.
@@ -311,7 +313,44 @@ def unit_conversion(
     """
     if scale == 1 and offset == 0:
         return value
-    raw, limit = _working_value(value)
+    if not hasattr(value, "dtype"):
+        return _affine(value, scale, offset, None, inverse=inverse)
+    module = type(value).__module__
+    if module.startswith("torch"):
+        import torch
+
+        dtype = torch.float32 if value.device.type == "mps" else torch.float64
+        raw = _affine(
+            value.to(dtype), scale, offset, torch.finfo(dtype), inverse=inverse
+        )
+        return raw.to(
+            value.dtype if value.is_floating_point() else torch.get_default_dtype()
+        )
+    if module.startswith(("jax", "jaxlib")):
+        return _jax_affine(value, scale, offset, inverse=inverse)
+
+    import numpy as np
+
+    if isinstance(value, (np.ndarray, np.generic)):
+        source_dtype = cast("Any", value).dtype
+        work_dtype = np.result_type(source_dtype, np.float64)
+        raw = _affine(
+            np.asanyarray(value, dtype=work_dtype),
+            scale,
+            offset,
+            np.finfo(work_dtype),
+            inverse=inverse,
+        )
+        target = source_dtype if source_dtype.kind == "f" else work_dtype
+        return (
+            np.asanyarray(raw, dtype=target)
+            if isinstance(value, np.ndarray)
+            else target.type(raw)
+        )
+    return _affine(value, scale, offset, None, inverse=inverse)
+
+
+def _affine(raw: Any, scale: float, offset: float, limit: Any, *, inverse: bool) -> Any:
     if limit is not None:
         # Compare Python scalars: NumPy weak-scalar comparisons can themselves
         # overflow by narrowing a large Python factor to a float32 finfo value.
@@ -336,7 +375,18 @@ def unit_conversion(
             raw = raw * scale
         if offset != 0:
             raw = raw + offset
-    return _restore_storage(value, raw)
+    return raw
+
+
+def scale_ratio(source: float, target: float) -> tuple[float, bool]:
+    """Return a factor of at least one and whether to divide by it."""
+    # NumPy scalar arithmetic can narrow even a Python float to float16.
+    source, target = float(source), float(target)
+    if source == target:
+        return 1.0, False
+    if source > target:
+        return source / target, False
+    return target / source, True
 
 
 def rescale(value: Any, source: float, target: float) -> Any:
@@ -345,45 +395,23 @@ def rescale(value: Any, source: float, target: float) -> Any:
     The factor is a ratio of at least 1, multiplied or divided by, so an exact
     ratio such as 10 stays exact both ways: 0.7 nm is 7.0 Å, not 6.999999999999999.
     """
-    if source >= target:
-        return unit_conversion(value, source / target, 0.0)
-    return unit_conversion(value, target / source, 0.0, inverse=True)
+    factor, inverse = scale_ratio(source, target)
+    return unit_conversion(value, factor, 0.0, inverse=inverse)
 
 
-def _working_value(value: Any) -> tuple[Any, Any]:
-    module = type(value).__module__
-    if module.startswith("torch"):
-        import torch
+def _jax_affine(value: Any, scale: float, offset: float, *, inverse: bool) -> Any:
+    import jax
+    import jax.numpy as jnp
 
-        torch_dtype = torch.float32 if value.device.type == "mps" else torch.float64
-        return value.to(torch_dtype), torch.finfo(torch_dtype)
-    if module.startswith(("jax", "jaxlib")):
-        import jax
-        import jax.numpy as jnp
-
-        jax_dtype = jnp.float64 if jax.config.x64_enabled else jnp.float32
-        return value.astype(jax_dtype), cast("Any", jnp).finfo(jax_dtype)
-    if module.startswith("numpy"):
-        import numpy as np
-
-        numpy_dtype = np.result_type(value.dtype, np.float64)
-        return np.asarray(value, dtype=numpy_dtype), np.finfo(numpy_dtype)
-    return value, None
-
-
-def _restore_storage(value: Any, raw: Any) -> Any:
-    module = type(value).__module__
-    if module.startswith("torch"):
-        return raw.to(value.dtype)
-    if module.startswith(("jax", "jaxlib")):
-        return raw.astype(value.dtype)
-    if module.startswith("numpy"):
-        import numpy as np
-
-        if isinstance(value, np.ndarray):
-            return np.asarray(raw, dtype=cast("Any", value).dtype)
-        return value.dtype.type(raw)
-    return raw
+    dtype = jnp.float64 if jax.config.x64_enabled else jnp.float32
+    limit = cast("Any", jnp).finfo(dtype)
+    # Explicit casts strengthen weak operands. Weak floats and integers promote
+    # to the available floating precision through arithmetic with Python floats.
+    if value.weak_type or not jnp.issubdtype(value.dtype, jnp.floating):
+        return _affine(value, float(scale), float(offset), limit, inverse=inverse)
+    work = value if value.dtype == dtype else value.astype(dtype)
+    raw = _affine(work, float(scale), float(offset), limit, inverse=inverse)
+    return raw if raw.dtype == value.dtype else raw.astype(value.dtype)
 
 
 def host_array(value: Any) -> Any:

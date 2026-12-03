@@ -20,8 +20,15 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, ClassVar, Literal, Self, cast, override
 
 from quantype._internal._registry import ATOMISTIC_OVERRIDES, BASIS
+from quantype._internal._runtime_catalogue import corresponding_unit
 from quantype._internal._semantics import KINDS, Kind
-from quantype._internal._unit import Unit, get_unit, known_kinds, units_of
+from quantype._internal._unit import (
+    Unit,
+    get_unit,
+    known_kinds,
+    named_scale,
+    product_identity,
+)
 from quantype.kinds import (
     AtomCountKind,
     ChargeKind,
@@ -80,8 +87,6 @@ AXIS_KINDS = dict(
     )
 )
 REQUIRED_AXES = ("length", "energy", "time")
-# A derived scale names a catalogue unit when it agrees to this relative tolerance.
-_TOLERANCE = 1e-9
 
 
 class _CatalogueUnit:
@@ -445,6 +450,29 @@ def _kind_of(kind: Semantic | str | type[Any]) -> Kind:
     return semantic
 
 
+def _conventional_unit(bases: dict[str, Unit[Any]], kind: Kind) -> Unit[Any] | None:
+    """Names defined by a specific choice of bases, including in custom systems."""
+    for system, names in _COHERENT_NAMES.items():
+        name = names.get(kind.name)
+        if name is None:
+            continue
+        conventional = get_unit(name)
+        if kind.dimensions != conventional.semantic.dimensions:
+            continue
+        declared = _resolve(system)
+        if any(
+            corresponding_unit(bases[axis], declared[axis].semantic)
+            is not declared[axis]
+            for axis, power in zip(BASIS, kind.dimensions, strict=True)
+            if power
+        ):
+            continue
+        unit = corresponding_unit(conventional, kind)
+        if unit is not None:
+            return unit
+    return None
+
+
 def _derive(cls: type[UnitSystem], kind: Kind) -> Unit[Any]:
     bases = _resolve(cls)
     scale = _checked_scale(cls, bases, kind)
@@ -452,21 +480,26 @@ def _derive(cls: type[UnitSystem], kind: Kind) -> Unit[Any]:
     if override is not None:
         return override
     for base in bases.values():
-        if base.semantic is kind:
-            return base
-    candidates = [
-        unit
-        for unit in units_of(kind)
-        if unit.offset == 0 and math.isclose(unit.scale, scale, rel_tol=_TOLERANCE)
-    ]
-    for unit in candidates:
-        if unit.name == kind.canonical_unit:
-            return unit
-    if candidates:
-        return candidates[0]
-    return Unit(
-        f"{cls.name}:{kind}", kind, scale, symbol=_compose(bases, kind.dimensions)
+        if base.kind == kind.name:
+            unit = corresponding_unit(base, kind)
+            if unit is not None:
+                return unit
+    identity = product_identity(
+        (bases[axis], power)
+        for axis, power in zip(BASIS, kind.dimensions, strict=True)
+        if power
     )
+    named = named_scale(kind, identity) or _conventional_unit(bases, kind)
+    if named is not None:
+        return named
+    derived: Unit[Any] = Unit(
+        f"{cls.name}:{kind}",
+        kind,
+        float(identity) if identity is not None else scale,
+        symbol=_compose(bases, kind.dimensions),
+    )
+    object.__setattr__(derived, "_scale_identity", identity)
+    return derived
 
 
 def _compose(bases: dict[str, Unit[Any]], dimensions: Sequence[int]) -> str:
@@ -685,6 +718,27 @@ class Atomic(UnitSystem, name="atomic"):
 
 
 _deferred_validation = False
+
+# These are the units the systems are defined to use coherently (not overrides).
+_COHERENT_NAMES: dict[type[UnitSystem], dict[str, str]] = {
+    ASE: {
+        "Velocity": "ase_velocity",
+        "TemperatureRate": "kelvin_per_ase_time",
+        "Frequency": "frequency_per_ase_time",
+        "InverseTime": "per_ase_time",
+        "Mass": "dalton",
+        "MassDensity": "dalton_per_cubic_angstrom",
+        "Momentum": "ase_momentum",
+        "Acceleration": "ase_acceleration",
+        "Action": "ase_action",
+    },
+    Atomic: {
+        "Mass": "electron_mass",
+        "MassDensity": "electron_mass_per_bohr_cubed",
+        "Momentum": "atomic_momentum",
+        "Action": "atomic_action",
+    },
+}
 
 BUILTIN_SYSTEMS: tuple[type[UnitSystem], ...] = (
     Atomistic,

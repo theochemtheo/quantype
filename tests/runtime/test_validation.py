@@ -12,8 +12,11 @@ from numpy.typing import NDArray
 from pydantic import BaseModel, TypeAdapter, ValidationError
 
 from quantype import (
+    Angle,
+    Area,
     Dimensionless,
     Energy,
+    EnergyDensity,
     Force,
     InverseTime,
     Length,
@@ -26,11 +29,13 @@ from quantype import (
 )
 from quantype._internal._lookup import resolve_unit
 from quantype._internal._registry import unit_specs
-from quantype._internal._unit import get_unit
-from quantype.serialization import parse_quantity, to_dict
+from quantype._internal._unit import get_unit, scale_identity
+from quantype.serialization import load_npz, parse_quantity, save_npz, to_dict
 from quantype.systems import UnitSystem
 
 if TYPE_CHECKING:
+    from pathlib import Path
+
     from quantype.core import Quantity, Unit
 
 
@@ -73,6 +78,25 @@ def test_products_are_written_in_the_unit_they_show() -> None:
         Force.parse("1 eV·nm")
 
 
+def test_composed_scale_overflow_is_a_validation_error() -> None:
+    first = Length.define_unit("lab:long1", reference=u.m, scale=1e200)
+    second = Length.define_unit("lab:long2", reference=u.m, scale=1e200)
+    payload = {"kind": "Area", "unit": "lab:long1·lab:long2", "magnitude": 1.0}
+    with pytest.raises(ValidationError, match="scale must be finite"):
+        TypeAdapter(Area[float]).validate_python(
+            payload, context={"units": (first, second)}
+        )
+
+
+def test_aliasing_powers_keeps_numeric_scale_without_unbounded_exact_integers() -> None:
+    leaf = Angle.define_unit("lab:leaf", reference=u.rad, scale=1 + math.ulp(1.0))
+    for i in range(3):
+        raised = Angle.unit_named(f"{leaf.name}^16", units=(leaf,))
+        leaf = Angle.define_unit(f"lab:alias{i}", reference=raised)
+    assert leaf.scale == pytest.approx((1 + math.ulp(1.0)) ** 4096, rel=1e-15)
+    assert scale_identity(leaf) is None
+
+
 def test_products_parse_back_from_units_with_spaces_and_reciprocals() -> None:
     length = Velocity[float](1, u.atomic_velocity) * Time[float](3, u.fs)
     assert str(length) == "3.0 (a0 Eh/ħ)·fs"
@@ -110,6 +134,123 @@ def test_products_are_written_by_unit_names_not_symbols() -> None:
     assert str(force) == "1.0 eV/nm"
     assert force.to_dict()["unit"] == "electron_volt/lab:lookalike"
     assert Force.parse(force.to_dict(), units=(lookalike,)) == force
+
+
+def test_recast_leaf_never_selects_the_result_kind(tmp_path: Path) -> None:
+    pressure = Pressure.define_unit(
+        "lab:x", reference=u.pascal, scale=1 + 8 * math.ulp(1.0)
+    )
+    reference = u.energy_density.energy_density
+    density = EnergyDensity.define_unit("lab:x", reference=reference)
+    recast = EnergyDensity.reinterpret(pressure(1.0))
+    wire = recast.to_dict()
+    path = tmp_path / "recast.npz"
+    save_npz(path, q=recast)
+
+    expected = recast.magnitude(reference)
+    restored = load_npz(path, "q", EnergyDensity[float], units=(pressure,))
+    assert restored.magnitude(reference) == expected
+    assert EnergyDensity.parse(wire, units=(pressure,)).magnitude(reference) == expected
+    for units in ((pressure, density), (density, pressure)):
+        with pytest.raises(ValueError, match=r"Ambiguous.*lab:x"):
+            EnergyDensity.parse(wire, units=units)
+        with pytest.raises(ValueError, match=r"Ambiguous.*lab:x"):
+            load_npz(path, "q", EnergyDensity[float], units=units)
+        assert EnergyDensity.parse(density(1.0).to_dict(), units=units).unit is density
+
+
+def test_parenthesized_wire_name_precedes_a_display_symbol(tmp_path: Path) -> None:
+    pressure = Pressure.define_unit("lab:p", reference=u.pascal, scale=3)
+    reference = u.energy_density.energy_density
+    recast = EnergyDensity.reinterpret(pressure(1.0))
+    shadow = EnergyDensity.define_unit(
+        "lab:other", reference=reference, symbol="(lab:p)"
+    )
+    wire = recast.to_dict()
+    assert wire["unit"] == "(lab:p)"
+    path = tmp_path / "recast.npz"
+    save_npz(path, q=recast)
+
+    expected = recast.magnitude(reference)
+    for units in ((pressure, shadow), (shadow, pressure)):
+        restored = load_npz(path, "q", EnergyDensity[float], units=units)
+        assert restored.magnitude(reference) == expected
+        assert EnergyDensity.parse(wire, units=units).magnitude(reference) == expected
+        assert EnergyDensity.parse(shadow(1.0).to_dict(), units=units).unit is shadow
+    with pytest.raises(ValueError, match="Unknown unit 'lab:p'"):
+        EnergyDensity.parse(wire, units=(shadow,))
+
+
+def test_equivalent_catalogue_symbols_can_name_composed_factors() -> None:
+    energy = u.eV_per_angstrom_cubed(1.0) * u.cubic_meter(1.0)
+    for units in ((), (u.energy_density.energy_density,)):
+        restored = Energy.parse(str(energy), units=units)
+        assert restored.magnitude(u.eV) == energy.magnitude(u.eV)
+
+    different = Pressure.define_unit("lab:p", reference=u.pascal, symbol="eV/Å^3")
+    with pytest.raises(ValueError, match="Ambiguous unit symbol"):
+        Energy.parse(str(energy), units=(different,))
+    assert Energy.parse(energy.to_dict(), units=(different,)) == energy
+
+
+def test_parenthesized_literal_name_cannot_replace_a_recast(tmp_path: Path) -> None:
+    pressure = Pressure.define_unit("lab:p", reference=u.pascal, scale=3)
+    recast = EnergyDensity.reinterpret(pressure(1.0))
+    literal = EnergyDensity.define_unit(
+        "(lab:p)", reference=u.energy_density.energy_density
+    )
+    wire = recast.to_dict()
+    path = tmp_path / "recast.npz"
+    save_npz(path, q=recast)
+    assert EnergyDensity.parse(wire, units=(literal,)).unit is literal
+    assert recast.unit is not None
+    assert EnergyDensity.parse(wire, units=(recast.unit, pressure)) == recast
+    with pytest.raises(ValueError, match=r"Ambiguous.*lab:p"):
+        EnergyDensity.parse(wire, units=(literal, pressure))
+    with pytest.raises(ValueError, match=r"Ambiguous.*lab:p"):
+        load_npz(path, "q", EnergyDensity[float], units=(literal, pressure))
+
+
+def test_ambiguous_whole_symbols_are_not_reparsed_as_products() -> None:
+    first = Force.define_unit("lab:first", reference=u.newton, symbol="eV/nm")
+    second = Force.define_unit(
+        "lab:second", reference=u.newton, scale=2, symbol="eV/nm"
+    )
+    with pytest.raises(ValueError, match="lab:first, lab:second"):
+        Force.parse("1 eV/nm", units=(first, second))
+
+
+def test_composed_caret_identifier_is_one_leaf(tmp_path: Path) -> None:
+    scale = 1 + 8 * math.ulp(1.0)
+    near = Length.define_unit("review:near^1", reference=u.angstrom, scale=scale)
+    prefix = Length.define_unit("review:near", reference=u.nm)
+    units = (prefix, near)
+    force = u.eV(1.0) / near(1.0)
+    area = near(1.0) ** 2
+    path = tmp_path / "caret.npz"
+    save_npz(path, force=force, area=area)
+
+    expected = float.fromhex("0x1.ffffffffffff0p-1")
+    assert (
+        Force.parse(force.to_dict(), units=units).magnitude(u.eV_per_angstrom)
+        == expected
+    )
+    assert (
+        load_npz(path, "force", Force[float], units=units).magnitude(u.eV_per_angstrom)
+        == expected
+    )
+    assert (
+        Area.parse(area.to_dict(), units=units).magnitude(u.angstrom_squared)
+        == scale**2
+    )
+    assert (
+        load_npz(path, "area", Area[float], units=units).magnitude(u.angstrom_squared)
+        == scale**2
+    )
+
+    other = Time.define_unit("review:near^1", reference=u.fs)
+    with pytest.raises(ValueError, match=r"Ambiguous.*review:near\^1"):
+        Force.parse(force.to_dict(), units=(*units, other))
 
 
 def test_pydantic_roundtrip() -> None:

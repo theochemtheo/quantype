@@ -104,6 +104,8 @@ def energy(x: Length[jax.Array], k: ForceConstant[float]) -> Energy[jax.Array]:
 
 
 def differentiate(x: Length[jax.Array], k: ForceConstant[float]) -> None:
+    assert_type(ujax.jit(energy)(x, k=k), Energy[jax.Array])
+    assert_type(ujax.jit(energy, donate_argnums=0)(x, k=k), Energy[jax.Array])
     # Further arguments pass through; the first is differentiated.
     assert_type(ujax.grad(energy)(x, k), Force[jax.Array])
     assert_type(ujax.grad(energy)(x, k=k), Force[jax.Array])

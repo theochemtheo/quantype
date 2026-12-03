@@ -70,8 +70,11 @@ def test_trusted_scalar_wraps_work_during_numpy_import(
 ) -> None:
     unit = u.nm
     monkeypatch.setitem(sys.modules, "numpy", ModuleType("numpy"))
-    assert Length.from_value(2, SI).value == 2
+    length = Length.from_value(2, SI)
+    assert length.value == 2
+    assert (length * length).value == 4
     assert Length.from_magnitude(2, unit).magnitude() == 2
+    assert (unit(1.0) + u.angstrom(1.0)).magnitude(unit) == 1.1
 
 
 def test_construction_without_a_system_keeps_the_array_it_is_given() -> None:
@@ -265,6 +268,22 @@ def test_integer_and_boolean_array_indexing_select_rows() -> None:
     assert isinstance(rows, Force)
 
 
+def test_scalar_shaped_array_products_keep_array_storage() -> None:
+    length = Length.from_value(np.array(2.0), SI)
+    mixed = length / (1.0 * u.fs)
+    indexed = u.angstrom(np.array([2.0]))[0]
+    for raw, expected in (
+        (mixed.value, 2e15),
+        ((indexed * u.nm(1.0)).magnitude(u.angstrom_squared), 20.0),
+        ((u.fs(4.0) / indexed).magnitude(), 2.0),
+    ):
+        assert isinstance(raw, np.ndarray)
+        assert raw.shape == ()
+        assert raw.item() == pytest.approx(expected)
+    scalar = u.angstrom(np.float32(2.0)) / u.fs(np.float32(1.0))
+    assert type(scalar.magnitude()) is np.float32
+
+
 def test_an_element_is_zero_dimensional_until_item() -> None:
     forces = Force.from_value(_read_only(), SI)
     element = forces[1, 2]
@@ -347,6 +366,38 @@ CLASSES: list[object] = [
 def test_quantities_have_no_in_place_operators(cls: object) -> None:
     for name in IN_PLACE:
         assert not hasattr(cls, name), name
+
+
+def test_mixed_unit_sums_leave_numpy_operands_untouched() -> None:
+    raw = _read_only((6,))
+    for left, right in (
+        (raw, raw),
+        (raw[::2], raw[1::2]),
+        (raw, raw[::-1].copy()),
+        (raw[:, None], raw[:2]),
+        (raw, raw.astype(np.float32)),
+        (raw.astype(">f8"), raw.astype(">f8")),
+        (np.array(2.0), np.array(3.0)),
+        (np.float32(0.7), np.float32(2.0)),
+    ):
+        lhs, rhs = left.copy(), right.copy()
+        a = cast("Any", u.nm(left))
+        b = u.angstrom(right)
+        for result, expected in ((a + b, lhs + rhs / 10), (a - b, lhs - rhs / 10)):
+            actual = result.magnitude()
+            np.testing.assert_array_equal(actual, expected)
+            assert actual.dtype == expected.dtype
+            assert not np.shares_memory(actual, left)
+            assert not np.shares_memory(actual, right)
+        np.testing.assert_array_equal(left, lhs)
+        np.testing.assert_array_equal(right, rhs)
+
+
+def test_alignment_respects_numpy_masked_array_dispatch() -> None:
+    right = np.ma.array([10.0, 20.0], mask=[False, True])
+    total = cast("Any", u.nm(np.ones(2))) + u.angstrom(right)
+    np.testing.assert_array_equal(total.magnitude().mask, [False, True])
+    assert total.magnitude()[0] == 2.0
 
 
 def test_augmented_assignment_rebinds_and_leaves_storage_alone() -> None:

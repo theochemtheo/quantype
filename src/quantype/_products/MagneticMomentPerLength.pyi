@@ -15,7 +15,7 @@ from quantype._constants.Length import _LengthConstant
 from quantype._constants.MagneticMoment import _MagneticMomentConstant
 from quantype._constants.Magnetization import _MagnetizationConstant
 from quantype._generated import(Area,Dimensionless,Length,MagneticMoment,Magnetization,)
-from quantype.core import(Constant,Quantity,Unit,_IntArray,_Numerical,_Operand,_Scalar,)
+from quantype.core import(Constant,Quantity,Unit,_BackendResult,_FloatResult,_IntArray,_Numerical,_Operand,_PythonFloat,_Scalar,)
 from quantype.kinds import DimensionlessKind,Div,LengthKind,MagneticMomentKind,Mul
 from quantype.products import MagneticMomentPerLength as _C
 from quantype.systems import AnySystem,NoSystem,UnitSystem
@@ -192,6 +192,11 @@ class MagneticMomentPerLength(Quantity[Div[MagneticMomentKind,LengthKind],V,S]):
  def from_magnitude[W](cls,value:W,unit:Unit[Div[MagneticMomentKind,LengthKind]])->_C[W,NoSystem]:...
  @_v
  def apply(self,function:Callable[[V],V],/)->_C[V,S]:...
+ @_o
+ @_v
+ def map_storage(self,convert:Callable[[V],_BackendResult],/)->_C[_BackendResult,S]:...
+ @_o
+ def map_storage(self,convert:Callable[[V],_PythonFloat[_FloatResult]|_BackendResult],/)->_C[_FloatResult|_BackendResult,S]:...
 class _MagneticMomentPerLengthConstant(Constant[Div[MagneticMomentKind,LengthKind]]):
  @_v
  def to_system[T:AnySystem](self,system:type[T])->_C[float,T]:...

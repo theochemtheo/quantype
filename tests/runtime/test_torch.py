@@ -7,6 +7,7 @@ import pytest
 
 pytest.importorskip("torch")
 import numpy as np
+import numpy.typing as npt
 import torch
 
 import quantype.numpy as qnp
@@ -20,14 +21,40 @@ from quantype import (
     Length,
     Mass,
     Momentum,
+    Temperature,
     Time,
     Velocity,
     u,
     utorch,
 )
-from quantype.products import PerLength
-from quantype.systems import SI, Atomistic
+from quantype.products import LengthEnergy, PerLength
+from quantype.systems import SI, Atomistic, NoSystem
 from quantype.testing import assert_allclose
+
+
+@pytest.mark.parametrize("in_meters", [False, True])
+def test_torch_aligns_float16_in_working_precision(*, in_meters: bool) -> None:
+    lhs, rhs, number = (
+        (u.m, u.angstrom, 30000.0) if in_meters else (u.angstrom, u.m, 3e-6)
+    )
+    raw = torch.tensor(number, dtype=torch.float16, requires_grad=True)
+    zero = torch.zeros_like(raw, requires_grad=True)
+    result = (lhs(zero) + rhs(raw)).magnitude()
+    expected = rhs(raw).magnitude(lhs)
+    torch.testing.assert_close(result, expected, rtol=0, atol=0)
+    grad_left, grad_right = torch.autograd.grad(result, (zero, raw))
+    (expected_grad,) = torch.autograd.grad(expected, raw)
+    torch.testing.assert_close(grad_left, torch.ones_like(zero))
+    torch.testing.assert_close(grad_right, expected_grad)
+
+
+def test_torch_integer_alignment_keeps_fractional_values() -> None:
+    ten = Dimensionless.define_unit("lab:ten", reference=u.one, scale=10)
+    zero = ten(torch.tensor([0.0], dtype=torch.float16))
+    one = torch.tensor([1], dtype=torch.int64)
+    torch.testing.assert_close((zero + one).magnitude(), one / 10)
+    assert zero != one
+    assert zero < one
 
 
 def _torch_harmonic(x: Length[torch.Tensor]) -> Energy[torch.Tensor]:
@@ -306,3 +333,106 @@ def test_to_numpy_converts_bfloat16_and_sparse_tensors() -> None:
     dense = torch.tensor([[0.0, 1.0], [2.0, 0.0]])
     sparse = Length[torch.Tensor](dense.to_sparse(), u.nm)
     np.testing.assert_array_equal(sparse.to_numpy().magnitude(), dense.numpy())
+
+
+def test_map_storage_converts_the_stored_buffer_once() -> None:
+    raw = np.array([3.25], dtype=np.float32)
+    source = Length.from_magnitude(raw, u.nm).to(u.angstrom)
+    calls = 0
+
+    def convert(stored: npt.NDArray[np.float32]) -> torch.Tensor:
+        nonlocal calls
+        calls += 1
+        assert stored is raw
+        return torch.as_tensor(stored)
+
+    result = source.map_storage(convert)
+    assert calls == 1
+    assert type(result) is Length
+    assert result.system is NoSystem
+    assert result.unit is u.angstrom
+    assert result.magnitude().item() == 32.5
+    tensor = result.magnitude(u.nm)
+    assert tensor.dtype == torch.float32
+    assert tensor.data_ptr() == raw.ctypes.data
+    copied = source.map_storage(lambda a: torch.tensor(a, dtype=torch.float64))
+    tensor[0] = 4.0
+    assert raw[0] == 4.0
+    assert copied.dtype == torch.float64
+    assert copied.magnitude(u.nm).item() == 3.25
+
+    # A route via the display unit would overflow the original float32.
+    raw[0] = 1e38
+    finite = source.map_storage(torch.as_tensor)
+    assert finite.magnitude(u.nm).item() == float(raw[0])
+
+
+def test_map_storage_keeps_bound_product_and_affine_units() -> None:
+    raw = np.array([3.25], dtype=np.float32)
+    source = Length.from_value(raw, SI).to(u.nm)
+    result = source.map_storage(torch.as_tensor)
+    assert result.system is SI
+    assert result.unit is u.nm
+    assert result.value.data_ptr() == raw.ctypes.data
+    product = source * Energy[float, SI](2.0, u.J)
+    mapped = product.map_storage(torch.as_tensor)
+    assert type(mapped) is LengthEnergy
+    assert mapped.system is SI
+    assert mapped.unit is product.unit
+    assert mapped.value.item() == 6.5
+
+    point = Temperature[npt.NDArray[np.float32]]([20.0], u.celsius)
+    converted = point.map_storage(torch.as_tensor)
+    assert converted.unit is u.celsius
+    assert converted.system is NoSystem
+    assert converted.magnitude(u.K).data_ptr() == point.magnitude(u.K).ctypes.data
+    assert converted.magnitude().item() == pytest.approx(20.0)
+
+
+def test_map_storage_defers_to_the_converters_memory_contract() -> None:
+    raw = np.array([1.0, 2.0], dtype=np.float32)
+    reversed_view = Length.from_magnitude(raw[::-1], u.nm)
+    with pytest.raises(ValueError, match="negative"):
+        reversed_view.map_storage(torch.as_tensor)
+    copied = reversed_view.map_storage(lambda a: torch.as_tensor(a.copy()))
+    torch.testing.assert_close(copied.magnitude(), torch.tensor([2.0, 1.0]))
+
+    raw.flags.writeable = False
+    # Torch normally emits this warning only once per process.
+    previous = torch.is_warn_always_enabled()
+    torch.set_warn_always(True)
+    try:
+        with pytest.warns(UserWarning, match="not writable"):
+            Length.from_magnitude(raw, u.nm).map_storage(torch.as_tensor)
+    finally:
+        torch.set_warn_always(previous)
+
+
+def test_map_storage_leaves_autograd_to_the_converter() -> None:
+    leaf = torch.tensor([2.0], requires_grad=True)
+    length = Length.from_value(leaf, SI).to(u.nm)
+    mapped = length.map_storage(lambda t: t.double())
+    (gradient,) = torch.autograd.grad(mapped.value.sum(), leaf)
+    assert gradient.item() == 1.0
+    with pytest.raises(ValueError, match="autograd graph"):
+        mapped.to_numpy()
+    detached = length.map_storage(lambda t: t.detach().numpy())
+    np.testing.assert_array_equal(detached.value, [2.0])
+
+
+def test_map_storage_rejects_nonfloating_results() -> None:
+    quantity = Length.from_magnitude(np.ones(1), u.nm)
+    with pytest.raises(TypeError, match="keep numpy storage"):
+        quantity.apply(cast("Any", torch.as_tensor))
+    with pytest.raises(TypeError, match="floating dtype"):
+        quantity.map_storage(lambda a: torch.tensor(a, dtype=torch.int64))
+    with pytest.raises(TypeError, match="floating dtype"):
+        quantity.map_storage(lambda _: cast("Any", 1))
+
+
+@pytest.mark.parametrize(
+    "invalid", ["not storage", False, 1j, 2 * u.nm, np.array([True])]
+)
+def test_map_storage_requires_raw_numbers(invalid: object) -> None:
+    with pytest.raises(TypeError, match="real numbers"):
+        (2 * u.nm).map_storage(lambda _: cast("Any", invalid))

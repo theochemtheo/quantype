@@ -112,6 +112,7 @@ def anywhere[S: AnySystem](f: Force[float, S], d: Length[float, S]) -> Energy[fl
 
 
 def raw_numbers[S: UnitSystem](r: Length[float, S]) -> float:
+    assert_type(r / (1.0 * u.fs), Velocity[float, S])
     return r.value
 
 
@@ -174,12 +175,41 @@ def literals_adopt[S: AnySystem](r: Length[float, S], f: Force[float, S]) -> Non
     assert_type((1.0 * u.angstrom) + r, Length[float, S])
     assert_type((1.0 * u.angstrom) - r, Length[float, S])
     assert_type((1.0 * u.angstrom) * f, Energy[float, S])
+    assert_type((1.0 * u.nm) * r, Area[float, S])
+    assert_type(r * (1.0 * u.nm), Area[float, S])
+    assert_type(r / (1.0 * u.fs), Velocity[float, S])
     assert_type(r / (1.0 * u.fs).to_system(r.system), Velocity[float, S])
 
 
+literals_adopt(x_default, 1.0 * u.eV_per_angstrom)
 literals_adopt(x_metal, Force[float, Metal](1.0, u.eV_per_angstrom))
 assert_type(x_si.__hash__, None)
 grid = Length[npt.NDArray[np.float64]](np.ones(3), u.nm)
+
+
+def integer_literals_adopt[S: UnitSystem](d: Length[int, S]) -> None:
+    velocity = assert_type(d / (2.0 * u.s), Velocity[float, S])
+    area = assert_type(d * (2.0 * u.m), Area[float, S])
+    assert type(velocity.value) is float
+    assert type(area.value) is float
+
+
+integer_length = Length.from_value(3, SI)
+integer_literals_adopt(integer_length)
+assert_type(integer_length / (2.0 * u.s), Velocity[float, SI])
+
+
+def array_literals_adopt[S: AnySystem](d: Length[npt.NDArray[np.float64], S]) -> None:
+    assert_type(d * (1.0 * u.nm), Area[npt.NDArray[np.float64], S])
+    velocity = assert_type(d / (1.0 * u.fs), Velocity[npt.NDArray[np.float64], S])
+    assert velocity.system is d.system
+    np.testing.assert_allclose(
+        velocity.magnitude(u.angstrom_per_fs), d.magnitude(u.angstrom)
+    )
+
+
+array_literals_adopt(grid)
+array_literals_adopt(grid.to_system(SI))
 assert_type(x_si * grid, Area[npt.NDArray[np.float64], SI])
 assert_type(e_si / grid, Force[npt.NDArray[np.float64], SI])
 positions: npt.NDArray[np.float64] = np.zeros(3)

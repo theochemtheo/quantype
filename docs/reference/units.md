@@ -25,7 +25,8 @@ reference_magnitude = magnitude * unit.scale + unit.offset
 ```
 
 Units compare equal only when all their definition fields match, including the
-identifier and symbol. A custom unit with the same scale but another name is
+identifier and symbol. Equal rounded `scale` values need not come from equal
+definitions. A custom unit with the same scale but another name is
 not equal to the catalogue unit. `System.unit_for(Kind) == unit` therefore tests
 unit-definition equality, not just compatible dimensions or conversion factors.
 
@@ -151,7 +152,10 @@ cancellation does not infer a new nominal physical kind.
 
 When the composed scale matches the result kind's unit in `Atomistic`, `Metal`,
 `Real`, `SI`, `CGS`, or `Atomic`, the result takes that name: `J/m` becomes `N`,
-and `kcal/mol/Å` times `Å` becomes `kcal/mol`. A constant adapts to its
+and `kcal/mol/Å` times `Å` becomes `kcal/mol`. A merely close scale keeps its
+composed unit; naming never changes a physical value. For example, dividing
+`1 eV` by a custom length slightly larger than `1 Å` gives slightly less than
+`1 eV/Å`, including after serialization. A constant adapts to its
 operand's base units, so `h·c` over `500 nm` displays in eV. Dimensionless
 results carry plain numbers rather than a unit scale: `ns/fs` is `1e6`. Composed
 symbols parse back, for example with `Force.parse("1.5 eV/nm")`.

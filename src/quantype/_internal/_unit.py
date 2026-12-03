@@ -4,13 +4,14 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
+from fractions import Fraction
 from functools import cache
 from typing import TYPE_CHECKING, Any, ClassVar, NoReturn, cast, override
 
 from quantype._internal._semantics import KINDS, Kind, Semantic
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Iterable
 
     from quantype.core import Quantity
 
@@ -28,6 +29,9 @@ class Unit[K]:
     scale: float
     offset: float
     symbol: str
+    # Definition before binary64 rounding. None means it involves an
+    # approximation (e.g. pi), not a measured tolerance on the public scale.
+    _scale_identity: Fraction | float | None
     __array_priority__: ClassVar[int] = 10000
 
     def __init__(
@@ -57,6 +61,10 @@ class Unit[K]:
             ("kind", str(semantic)),
             ("semantic", semantic),
             ("scale", scale),
+            (
+                "_scale_identity",
+                scale if isinstance(scale, (int, Fraction)) else float(scale),
+            ),
             ("offset", offset),
             ("symbol", symbol if symbol is not None else name),
         ):
@@ -151,6 +159,87 @@ class Unit[K]:
         return self.symbol
 
 
+def scale_identity(unit: Unit[Any]) -> Fraction | float | None:
+    """Definition for scale matching; unlike ``Unit.scale`` it may be unknown."""
+    return unit._scale_identity  # noqa: SLF001 -- internal unit metadata
+
+
+_MAX_IDENTITY_POWER = 16
+_MAX_IDENTITY_BITS = 4096
+
+
+def _times_power(left: Fraction, base: Fraction, power: int) -> Fraction | None:
+    # Aliasing a composed unit can make it a leaf again. Bound both integers
+    # before raising or multiplying, not just the exponent at this level.
+    left_bits = max(left.numerator.bit_length(), left.denominator.bit_length())
+    base_bits = max(base.numerator.bit_length(), base.denominator.bit_length())
+    if left_bits + abs(power) * base_bits > _MAX_IDENTITY_BITS:
+        return None
+    return left * base**power
+
+
+def product_identity(factors: Iterable[tuple[Unit[Any], float]]) -> Fraction | None:
+    """Prove scale identity only for small integer powers of known definitions."""
+    result = Fraction(1)
+    for leaf, exponent in factors:
+        identity = scale_identity(leaf)
+        # Public powers and parsed wire exponents are unbounded. Beyond the
+        # catalogue's needs, keep the composed unit rather than build huge ints.
+        if (
+            identity is None
+            or abs(exponent) > _MAX_IDENTITY_POWER
+            or not float(exponent).is_integer()
+        ):
+            return None
+        bounded = _times_power(result, Fraction(identity), int(exponent))
+        if bounded is None:
+            return None
+        result = bounded
+    return result
+
+
+def named_scale(kind: Semantic, identity: Fraction | float | None) -> Unit[Any] | None:
+    """A catalogue unit of exactly this scale, preferring the canonical unit."""
+    if not isinstance(kind, Kind) or identity is None:
+        return None
+    first = None
+    for unit in units_of(kind):
+        if not unit.offset and scale_identity(unit) == identity:
+            if unit.name == kind.canonical_unit:
+                return unit
+            if first is None:
+                first = unit
+    return first
+
+
+def relative_unit[K](
+    name: str, reference: Unit[K], scale: float, offset: float, symbol: str | None
+) -> Unit[K]:
+    unit: Unit[K] = Unit(
+        name,
+        reference.semantic,
+        reference.scale * scale,
+        reference.scale * offset + reference.offset,
+        symbol,
+    )
+    base = scale_identity(reference)
+    identity = (
+        None
+        if base is None
+        else _times_power(Fraction(base), Fraction(float(scale)), 1)
+    )
+    # define_unit's numeric scale is a product of binary64 values. Do not
+    # claim an identity if that product and the rounded definition disagree.
+    if identity is not None:
+        try:
+            if float(identity) != unit.scale:
+                identity = None
+        except OverflowError:
+            identity = None
+    object.__setattr__(unit, "_scale_identity", identity)
+    return unit
+
+
 _UNIT_ARITHMETIC = (
     "Units only scale magnitudes; combine quantities instead, as in "
     "(1.0 * u.eV) / (1.0 * u.angstrom), or name a composed unit, as in "
@@ -170,11 +259,16 @@ def _builtin_units() -> dict[str, Unit[Any]]:
 
 
 def _build_builtin_units() -> dict[str, Unit[Any]]:
-    from quantype._internal._registry import unit_specs
+    from quantype import codata
+    from quantype._internal._registry import definitions
 
     units: dict[str, Unit[Any]] = {}
-    for name, spec in unit_specs().items():
-        unit: Unit[Any] = Unit(name, spec.kind, spec.scale, spec.offset, spec.symbol)
+    for name, spec in definitions(codata.values()).items():
+        unit: Unit[Any] = Unit(
+            name, spec.kind, float(spec.scale), float(spec.offset), spec.symbol
+        )
+        identity = None if isinstance(spec.scale, float) else spec.scale
+        object.__setattr__(unit, "_scale_identity", identity)
         for identifier in (name, *spec.aliases):
             units[identifier] = unit
     # Publish only the completed map. Building under a lock could deadlock

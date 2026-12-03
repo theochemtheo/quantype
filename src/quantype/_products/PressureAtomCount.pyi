@@ -15,7 +15,7 @@ from quantype._constants.Energy import _EnergyConstant
 from quantype._constants.ParticleDensity import _ParticleDensityConstant
 from quantype._constants.Pressure import _PressureConstant
 from quantype._generated import(AtomCount,Dimensionless,Energy,ParticleDensity,Pressure,)
-from quantype.core import(Constant,Quantity,Unit,_IntArray,_Numerical,_Operand,_Scalar,)
+from quantype.core import(Constant,Quantity,Unit,_BackendResult,_FloatResult,_IntArray,_Numerical,_Operand,_PythonFloat,_Scalar,)
 from quantype.kinds import AtomCountKind,DimensionlessKind,Div,Mul,PressureKind
 from quantype.products import PressureAtomCount as _C
 from quantype.systems import AnySystem,NoSystem,UnitSystem
@@ -168,6 +168,11 @@ class PressureAtomCount(Quantity[Mul[PressureKind,AtomCountKind],V,S]):
  def from_magnitude[W](cls,value:W,unit:Unit[Mul[PressureKind,AtomCountKind]])->_C[W,NoSystem]:...
  @_v
  def apply(self,function:Callable[[V],V],/)->_C[V,S]:...
+ @_o
+ @_v
+ def map_storage(self,convert:Callable[[V],_BackendResult],/)->_C[_BackendResult,S]:...
+ @_o
+ def map_storage(self,convert:Callable[[V],_PythonFloat[_FloatResult]|_BackendResult],/)->_C[_FloatResult|_BackendResult,S]:...
 class _PressureAtomCountConstant(Constant[Mul[PressureKind,AtomCountKind]]):
  @_v
  def to_system[T:AnySystem](self,system:type[T])->_C[float,T]:...

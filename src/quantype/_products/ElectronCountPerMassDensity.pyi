@@ -13,7 +13,7 @@ from quantype._constants.Dimensionless import _DimensionlessConstant
 from quantype._constants.ElectronCount import _ElectronCountConstant
 from quantype._constants.MassDensity import _MassDensityConstant
 from quantype._generated import Dimensionless,ElectronCount,MassDensity
-from quantype.core import(Constant,Quantity,Unit,_IntArray,_Numerical,_Operand,_Scalar,)
+from quantype.core import(Constant,Quantity,Unit,_BackendResult,_FloatResult,_IntArray,_Numerical,_Operand,_PythonFloat,_Scalar,)
 from quantype.kinds import(DimensionlessKind,Div,ElectronCountKind,MassDensityKind,Mul,)
 from quantype.products import ElectronCountPerMassDensity as _C
 from quantype.systems import AnySystem,NoSystem,UnitSystem
@@ -174,6 +174,11 @@ class ElectronCountPerMassDensity(Quantity[Div[ElectronCountKind,MassDensityKind
  def from_magnitude[W](cls,value:W,unit:Unit[Div[ElectronCountKind,MassDensityKind]])->_C[W,NoSystem]:...
  @_v
  def apply(self,function:Callable[[V],V],/)->_C[V,S]:...
+ @_o
+ @_v
+ def map_storage(self,convert:Callable[[V],_BackendResult],/)->_C[_BackendResult,S]:...
+ @_o
+ def map_storage(self,convert:Callable[[V],_PythonFloat[_FloatResult]|_BackendResult],/)->_C[_FloatResult|_BackendResult,S]:...
 class _ElectronCountPerMassDensityConstant(Constant[Div[ElectronCountKind,MassDensityKind]]):
  @_v
  def to_system[T:AnySystem](self,system:type[T])->_C[float,T]:...

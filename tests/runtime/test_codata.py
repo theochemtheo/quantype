@@ -119,6 +119,57 @@ def test_unit_identities_hold() -> None:
     assert scale["picosecond"] == 1000
 
 
+@pytest.mark.parametrize("edition", codata.EDITIONS)
+def test_composed_unit_identity_in_each_edition(edition: codata.Edition) -> None:
+    result = _run(
+        """\
+import math
+import os
+from quantype import Energy, EnergyDensity, Force, Length, Mass, Pressure, codata, u
+from quantype.systems import ASE, Atomistic
+
+assert codata.edition() == os.environ["QUANTYPE_CODATA"]
+
+class LabASE(ASE, name="lab:ase"):
+    pass
+assert LabASE.unit_for(Mass) is u.dalton
+
+scale = 1 + 8 * math.ulp(1.0)
+near = Length.define_unit("lab:near", reference=u.angstrom, scale=scale)
+force = u.eV(1.0) / near(1.0)
+expected = float.fromhex("0x1.ffffffffffff0p-1")
+assert force.magnitude(u.eV_per_angstrom) == expected
+restored = Force.parse(force.to_dict(), units=(near,))
+assert restored.magnitude(u.eV_per_angstrom) == expected
+assert (near(1.0)**2).magnitude(u.angstrom_squared) == scale**2
+
+near_pa = Pressure.define_unit("lab:near_Pa", reference=u.pascal, scale=scale)
+recast = EnergyDensity.reinterpret(near_pa(1.0))
+assert recast.unit.scale == near_pa.scale
+assert EnergyDensity.parse(recast.to_dict(), units=(near_pa,)).unit == recast.unit
+
+class Lab(Atomistic, name="lab"):
+    length = near
+assert Force.from_value(1.0, Lab).magnitude(u.eV_per_angstrom) == expected
+
+newton = u.J(1.0) / u.m(1.0)
+assert newton.unit is u.newton and newton.magnitude() == 1.0
+assert (newton * u.m(1.0)).unit is u.J
+alias = Energy.define_unit("lab:joule", reference=u.J)
+assert (alias(1.0) / u.m(1.0)).unit is u.newton
+
+# These square-root scales give no rational proof, even if the binary64
+# product rounds to one. Keep the actual product and its wire identifier.
+distance = u.ase_velocity(1.0) * u.ase_time(1.0)
+assert distance.unit is not u.angstrom
+assert distance.unit.scale == u.ase_velocity.scale * u.ase_time.scale
+assert Length.parse(distance.to_dict()).unit == distance.unit
+""",
+        QUANTYPE_CODATA=edition,
+    )
+    assert result.returncode == 0, result.stderr
+
+
 def test_default_edition_matches_scipy_when_scipy_carries_it() -> None:
     constants = pytest.importorskip("scipy.constants")
     scipy_codata = pytest.importorskip("scipy.constants._codata")

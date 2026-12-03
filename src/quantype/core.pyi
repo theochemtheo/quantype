@@ -6,6 +6,7 @@ from typing import (
     ClassVar,
     Generic,
     Literal,
+    Never,
     Protocol,
     Self,
     overload,
@@ -123,6 +124,14 @@ class Quantity(Generic[K, V, S]):
     def to(self, unit: Unit[K] | type[UnitSystem]) -> Self: ...
     def simplified(self) -> Self: ...
     def apply(self, function: Callable[[V], V], /) -> Self: ...
+    @overload
+    def map_storage(
+        self, convert: Callable[[V], _BackendResult], /
+    ) -> Quantity[K, _BackendResult, S]: ...
+    @overload
+    def map_storage(
+        self, convert: Callable[[V], _PythonFloat[_FloatResult] | _BackendResult], /
+    ) -> Quantity[K, _FloatResult | _BackendResult, S]: ...
     def to_system[T: AnySystem](self, system: type[T]) -> Quantity[K, V, T]: ...
     def to_dict(self, unit: Unit[K] | None = ...) -> dict[str, object]: ...
     def __pos__(self) -> Self: ...
@@ -524,6 +533,18 @@ class _Value:
 # which quantities do not, so a quantity never matches it.
 class _Numerical(Protocol):
     def __dlpack__(self) -> object: ...
+
+# A float annotation also accepts int, but a converter keeps its result as-is.
+class _PythonFloat[F: float](Protocol):
+    def __float__(self) -> F: ...
+    def hex(self) -> str: ...
+
+# An absent branch contributes Never, not float or an unknown backend. Even
+# converters with an Any input (torch.as_tensor) then keep their exact result.
+_FloatResult = TypeVar("_FloatResult", bound=float, default=Never)
+_BackendResult = TypeVar(
+    "_BackendResult", bound=np.floating[Any] | _Numerical, default=Never
+)
 
 # A quantity as an operand of a constant. Typing it structurally, not as
 # Quantity, spares checkers from binding Quantity's structural-only __mul__,

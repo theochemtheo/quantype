@@ -74,9 +74,11 @@ unnamed product of two kinds and the literal powers 2, 3, -1 and -2
 `codegen/_products.py` renders each product class's stub module under
 `_products/`, plus `products.py` (the table as text rows, parsed lazily) and
 `products.pyi`; `_internal/_products.py` creates the runtime classes on demand.
-Named classes find product results through `_rmul_*`/`_rtruediv_*` protocol
-members on the right operand, never through per-partner overloads
+Named classes normally find product results through `_rmul_*`/`_rtruediv_*`
+protocol members on the right operand
 ([ADR-006](../../../docs/decisions/ADR-006-protocol-dispatch-for-product-stubs.md)).
+Only scalar `NoSystem` right operands with results in `Catalogue.algebra` also
+get direct overloads, so a generic receiver's system is preserved.
 Each product module also holds the product's constant class
 (`_LengthTimeConstant`), and products of constants dispatch through
 `_cmul_*`/`_ctruediv_*` members the same way
