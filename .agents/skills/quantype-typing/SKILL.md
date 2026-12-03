@@ -63,9 +63,10 @@ generating relation or template. Preserve:
   (`unnamed_fallback`) take only structural `Mul`/`Div`/`Pow` kinds. An
   overlapping fallback makes Pyright infer `Any`, and ty `Unknown` for an
   operand without a system, whenever array storage has `Any` in its shape.
-- Pyright and ty don't solve a protocol member's own type parameter against a
-  caller's type variable, so `d / (1.0 * u.fs)` with `d: Length[float, S]` has
-  no named result there; `docs/reference/systems.md` gives the workarounds.
+- A scalar `NoSystem` right operand in a declared product or quotient keeps
+  the receiver's storage and system. Direct overloads for `Catalogue.algebra`
+  avoid relying on Pyright to solve a protocol member against a generic `S`.
+  Keep the protocol path for other operands; see `docs/reference/systems.md`.
 
 Generic left-operand fallback can hide a custom right operand's `__rmul__`.
 `tests/typing/probes/extension_operators.py` documents this limitation and is

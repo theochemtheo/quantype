@@ -23,13 +23,21 @@ from labquantities.kinds import (
 )
 from labquantities.products import LengthTime, PerSurfaceTension
 
-from quantype.systems import SI, Atomistic, NoSystem
+from quantype.systems import SI, AnySystem, Atomistic, NoSystem
 
 length = Length[float](2, u.length.angstrom)
 pressure = Pressure[float](3, u.pressure.pascal)
 
 assert_type(length * pressure, SurfaceTension[float])
 assert_type(pressure * length, SurfaceTension[float])
+
+
+def surface_tension[S: AnySystem](d: Length[float, S]) -> None:
+    tension = assert_type(d * (1.0 * u.pascal), SurfaceTension[float, S])
+    assert_type(tension / (1.0 * u.nm), Pressure[float, S])
+
+
+surface_tension(length)
 
 product = length * (3 * u.fs)
 assert_type(product, LengthTime[float])

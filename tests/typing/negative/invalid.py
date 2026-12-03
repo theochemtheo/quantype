@@ -13,12 +13,23 @@ from quantype import (
     Force,
     Length,
     Pressure,
+    Quantity,
     Temperature,
     Time,
 )
 from quantype import units as u
 from quantype.catalogue import require_generated_format
-from quantype.systems import ASE, SI, AnySystem, Atomistic, Metal, NoSystem, UnitSystem
+from quantype.kinds import ChargeKind, LengthKind, Mul
+from quantype.systems import (
+    ASE,
+    SI,
+    AnySystem,
+    Atomistic,
+    Metal,
+    NoSystem,
+    Real,
+    UnitSystem,
+)
 
 
 def energy_only(value: Energy[float]) -> None:
@@ -87,6 +98,21 @@ def work[S: UnitSystem](f: Force[float, S], d: Length[float, S]) -> Energy[float
 
 
 mixed_generic = work(e_si / x_si, x_metal)  # error
+
+
+def mixed_products[S: UnitSystem](
+    si: Length[float, SI],
+    real: Length[float, Real],
+    time: Time[float, Real],
+    generic: Length[float, S],
+    tree: Quantity[Mul[LengthKind, ChargeKind], float, Real],
+) -> None:
+    _mixed_product = si * real  # error
+    _mixed_division = si / time  # error
+    _mixed_generic_division = generic / time  # error
+    _mixed_structural_division = si / tree  # error
+    _mixed_maximum = qnp.maximum(si, real)  # error
+
 
 # Without a system there are no raw numbers. Arithmetic adopts the other
 # operand's system, but parameters don't.

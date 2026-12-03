@@ -313,10 +313,18 @@ MATMUL = ("mul", "__matmul__", "Mul", "_RMul", "_rmul_")
 
 def multiplicative_stubs(name: str, catalogue: Catalogue, table: Table) -> str:
     text = ""
-    for _, method, expression, protocol, _ in (*PROTOCOLS, MATMUL):
+    for operation, method, expression, protocol, _ in (*PROTOCOLS, MATMUL):
         signatures = scaling(method, name, lambda storage: f"{name}[{storage}, S]")
         if method == "__matmul__":
             signatures = signatures[1:]  # Scalars have no matrix product.
+        else:
+            # Pyright cannot infer S through a scalar literal's protocol member.
+            # Only catalogue relations get direct overloads, not every factor pair.
+            signatures.extend(
+                f"def {method}(self, other: {right}[float, NoSystem], /) -> {result}[V, S]: ..."
+                for right in catalogue.quantities
+                if (result := catalogue.algebra.get((operation, name, right)))
+            )
         signatures += [
             f"def {method}[R](self: {name}[float, S], other: {protocol}{name}F[S, R], /) -> R: ...",
             f"def {method}[R](self, other: {protocol}{name}[{name}[V, S], R], /) -> R: ...",
