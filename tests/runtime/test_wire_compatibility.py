@@ -125,3 +125,4 @@ def test_npz_loads(
     np.testing.assert_allclose(
         magnitude, expected, rtol=1e-6 if dtype is np.float32 else 1e-12
     )
+    assert isinstance(magnitude, np.ndarray)
