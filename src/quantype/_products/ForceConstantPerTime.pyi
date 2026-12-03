@@ -15,7 +15,7 @@ from quantype._constants.Frequency import _FrequencyConstant
 from quantype._constants.InverseTime import _InverseTimeConstant
 from quantype._constants.Time import _TimeConstant
 from quantype._generated import(Dimensionless,ForceConstant,Frequency,InverseTime,Time,)
-from quantype.core import(Constant,Quantity,Unit,_IntArray,_Numerical,_Operand,_Scalar,)
+from quantype.core import(Constant,Quantity,Unit,_IntArray,_Numerical,_Operand,_PythonFloat,_Scalar,)
 from quantype.kinds import DimensionlessKind,Div,ForceConstantKind,Mul,TimeKind
 from quantype.products import ForceConstantPerTime as _C
 from quantype.systems import AnySystem,NoSystem,UnitSystem
@@ -200,8 +200,11 @@ class ForceConstantPerTime(Quantity[Div[ForceConstantKind,TimeKind],V,S]):
  def from_magnitude[W](cls,value:W,unit:Unit[Div[ForceConstantKind,TimeKind]])->_C[W,NoSystem]:...
  @_v
  def apply(self,function:Callable[[V],V],/)->_C[V,S]:...
+ @_o
  @_v
- def map_storage[W:float|np.floating[Any]|_Numerical](self,convert:Callable[[V],W],/)->_C[W,S]:...
+ def map_storage[W:np.floating[Any]|_Numerical](self,convert:Callable[[V],W],/)->_C[W,S]:...
+ @_o
+ def map_storage(self,convert:Callable[[V],_PythonFloat],/)->_C[float,S]:...
 class _ForceConstantPerTimeConstant(Constant[Div[ForceConstantKind,TimeKind]]):
  @_v
  def to_system[T:AnySystem](self,system:type[T])->_C[float,T]:...

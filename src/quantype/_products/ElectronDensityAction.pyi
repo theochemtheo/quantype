@@ -13,7 +13,7 @@ from quantype._constants.Action import _ActionConstant
 from quantype._constants.Dimensionless import _DimensionlessConstant
 from quantype._constants.ElectronDensity import _ElectronDensityConstant
 from quantype._generated import Action,Dimensionless,ElectronDensity
-from quantype.core import(Constant,Quantity,Unit,_IntArray,_Numerical,_Operand,_Scalar,)
+from quantype.core import(Constant,Quantity,Unit,_IntArray,_Numerical,_Operand,_PythonFloat,_Scalar,)
 from quantype.kinds import ActionKind,DimensionlessKind,Div,ElectronDensityKind,Mul
 from quantype.products import ElectronDensityAction as _C
 from quantype.systems import AnySystem,NoSystem,UnitSystem
@@ -150,8 +150,11 @@ class ElectronDensityAction(Quantity[Mul[ElectronDensityKind,ActionKind],V,S]):
  def from_magnitude[W](cls,value:W,unit:Unit[Mul[ElectronDensityKind,ActionKind]])->_C[W,NoSystem]:...
  @_v
  def apply(self,function:Callable[[V],V],/)->_C[V,S]:...
+ @_o
  @_v
- def map_storage[W:float|np.floating[Any]|_Numerical](self,convert:Callable[[V],W],/)->_C[W,S]:...
+ def map_storage[W:np.floating[Any]|_Numerical](self,convert:Callable[[V],W],/)->_C[W,S]:...
+ @_o
+ def map_storage(self,convert:Callable[[V],_PythonFloat],/)->_C[float,S]:...
 class _ElectronDensityActionConstant(Constant[Mul[ElectronDensityKind,ActionKind]]):
  @_v
  def to_system[T:AnySystem](self,system:type[T])->_C[float,T]:...

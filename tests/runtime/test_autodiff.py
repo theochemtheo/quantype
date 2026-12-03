@@ -70,6 +70,22 @@ _jnp = cast("_JaxNumpy", jnp)
 _trees = cast("_JaxTrees", jax.tree_util)
 
 
+def test_map_storage_requires_jax_numbers() -> None:
+    length = u.nm(2.0)
+    shape = cast("Any", jax.ShapeDtypeStruct)((2,), np.float32)
+    with pytest.raises(TypeError, match="real numbers"):
+        length.map_storage(lambda _: shape)
+
+    def mapped(raw: jax.Array) -> jax.Array:
+        return length.map_storage(lambda _: raw).magnitude(u.nm)
+
+    raw = _jnp.array([3.0, 4.0])
+    assert mapped(raw) is raw
+    result = _jax.jit(mapped)(raw)
+    assert result.device == raw.device
+    np.testing.assert_array_equal(result, raw)
+
+
 @pytest.mark.parametrize("in_meters", [False, True])
 def test_jit_aligns_float16_in_working_precision(*, in_meters: bool) -> None:
     lhs, rhs, number = (

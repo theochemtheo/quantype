@@ -89,6 +89,8 @@ assert_type(LengthTime.kind, str)
 raw = np.array([3.25], dtype=np.float32)
 tension = SurfaceTension.from_value(raw, SI)
 assert_type(tension.map_storage(torch.as_tensor), SurfaceTension[torch.Tensor, SI])
+assert_type(pressure_si.map_storage(float), Pressure[float, SI])
+assert_type(pressure_si.map_storage(np.float32), Pressure[np.float32, SI])
 assert_type(tension.apply(np.sort), SurfaceTension[npt.NDArray[np.float32], SI])
 
 

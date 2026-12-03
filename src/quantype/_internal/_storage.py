@@ -124,9 +124,9 @@ def _real_numerical(value: Any, module: str) -> bool:
         )
     import jax.numpy as jnp
 
-    dtype = getattr(value, "dtype", None)
-    return dtype is not None and (
-        jnp.issubdtype(dtype, jnp.floating) or jnp.issubdtype(dtype, jnp.integer)
+    return isinstance(value, jnp.ndarray) and (
+        jnp.issubdtype(value.dtype, jnp.floating)
+        or jnp.issubdtype(value.dtype, jnp.integer)
     )
 
 

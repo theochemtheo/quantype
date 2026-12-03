@@ -15,7 +15,7 @@ from quantype._constants.TemperatureDifference import _TemperatureDifferenceCons
 from quantype._constants.TemperatureRate import _TemperatureRateConstant
 from quantype._constants.Velocity import _VelocityConstant
 from quantype._generated import(Acceleration,Dimensionless,TemperatureDifference,TemperatureRate,Velocity,)
-from quantype.core import(Constant,Quantity,Unit,_IntArray,_Numerical,_Operand,_Scalar,)
+from quantype.core import(Constant,Quantity,Unit,_IntArray,_Numerical,_Operand,_PythonFloat,_Scalar,)
 from quantype.kinds import(AccelerationKind,DimensionlessKind,Div,Mul,TemperatureRateKind,)
 from quantype.products import AccelerationPerTemperatureRate as _C
 from quantype.systems import AnySystem,NoSystem,UnitSystem
@@ -216,8 +216,11 @@ class AccelerationPerTemperatureRate(Quantity[Div[AccelerationKind,TemperatureRa
  def from_magnitude[W](cls,value:W,unit:Unit[Div[AccelerationKind,TemperatureRateKind]])->_C[W,NoSystem]:...
  @_v
  def apply(self,function:Callable[[V],V],/)->_C[V,S]:...
+ @_o
  @_v
- def map_storage[W:float|np.floating[Any]|_Numerical](self,convert:Callable[[V],W],/)->_C[W,S]:...
+ def map_storage[W:np.floating[Any]|_Numerical](self,convert:Callable[[V],W],/)->_C[W,S]:...
+ @_o
+ def map_storage(self,convert:Callable[[V],_PythonFloat],/)->_C[float,S]:...
 class _AccelerationPerTemperatureRateConstant(Constant[Div[AccelerationKind,TemperatureRateKind]]):
  @_v
  def to_system[T:AnySystem](self,system:type[T])->_C[float,T]:...

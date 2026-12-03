@@ -116,7 +116,7 @@ from quantype._products.VelocityElectronCount import VelocityElectronCount
 from quantype._products.VelocityPerElectronCount import VelocityPerElectronCount
 from quantype._products.VolumeElectronCount import VolumeElectronCount
 from quantype._products.VolumePerElectronCount import VolumePerElectronCount
-from quantype.core import Quantity,Unit,_IntArray,_Numerical,_Scalar
+from quantype.core import Quantity,Unit,_IntArray,_Numerical,_PythonFloat,_Scalar
 from quantype.kinds import Div,ElectronCountKind,Mul,Pow
 from quantype.systems import AnySystem,NoSystem,UnitSystem
 V=TypeVar("V")
@@ -148,8 +148,11 @@ class ElectronCount(Quantity[ElectronCountKind,V,S]):
  def from_magnitude[W](cls,value:W,unit:Unit[ElectronCountKind])->ElectronCount[W,NoSystem]:...
  @_v
  def apply(self,function:Callable[[V],V],/)->ElectronCount[V,S]:...
+ @_o
  @_v
- def map_storage[W:float|np.floating[Any]|_Numerical](self,convert:Callable[[V],W],/)->ElectronCount[W,S]:...
+ def map_storage[W:np.floating[Any]|_Numerical](self,convert:Callable[[V],W],/)->ElectronCount[W,S]:...
+ @_o
+ def map_storage(self,convert:Callable[[V],_PythonFloat],/)->ElectronCount[float,S]:...
  @classmethod
  @_v
  def reinterpret[W,T:AnySystem](cls,quantity:Quantity[Any,W,T])->ElectronCount[W,T]:...

@@ -116,7 +116,7 @@ from quantype._products.VelocityEnergyDensity import VelocityEnergyDensity
 from quantype._products.VelocityPerEnergyDensity import VelocityPerEnergyDensity
 from quantype._products.VolumeEnergyDensity import VolumeEnergyDensity
 from quantype._products.VolumePerEnergyDensity import VolumePerEnergyDensity
-from quantype.core import Quantity,Unit,_IntArray,_Numerical,_Scalar
+from quantype.core import Quantity,Unit,_IntArray,_Numerical,_PythonFloat,_Scalar
 from quantype.kinds import Div,EnergyDensityKind,Mul,Pow
 from quantype.systems import AnySystem,NoSystem,UnitSystem
 V=TypeVar("V")
@@ -148,8 +148,11 @@ class EnergyDensity(Quantity[EnergyDensityKind,V,S]):
  def from_magnitude[W](cls,value:W,unit:Unit[EnergyDensityKind])->EnergyDensity[W,NoSystem]:...
  @_v
  def apply(self,function:Callable[[V],V],/)->EnergyDensity[V,S]:...
+ @_o
  @_v
- def map_storage[W:float|np.floating[Any]|_Numerical](self,convert:Callable[[V],W],/)->EnergyDensity[W,S]:...
+ def map_storage[W:np.floating[Any]|_Numerical](self,convert:Callable[[V],W],/)->EnergyDensity[W,S]:...
+ @_o
+ def map_storage(self,convert:Callable[[V],_PythonFloat],/)->EnergyDensity[float,S]:...
  @classmethod
  @_v
  def reinterpret[W,T:AnySystem](cls,quantity:Quantity[Any,W,T])->EnergyDensity[W,T]:...

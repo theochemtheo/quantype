@@ -14,7 +14,7 @@ from quantype._constants.Dimensionless import _DimensionlessConstant
 from quantype._constants.ParticleDensity import _ParticleDensityConstant
 from quantype._constants.Volume import _VolumeConstant
 from quantype._generated import AtomCount,Dimensionless,ParticleDensity,Volume
-from quantype.core import(Constant,Quantity,Unit,_IntArray,_Numerical,_Operand,_Scalar,)
+from quantype.core import(Constant,Quantity,Unit,_IntArray,_Numerical,_Operand,_PythonFloat,_Scalar,)
 from quantype.kinds import DimensionlessKind,Div,Mul,ParticleDensityKind,Pow
 from quantype.products import PerParticleDensity as _C
 from quantype.systems import AnySystem,NoSystem,UnitSystem
@@ -203,8 +203,11 @@ class PerParticleDensity(Quantity[Pow[ParticleDensityKind,Literal[-1]],V,S]):
  def from_magnitude[W](cls,value:W,unit:Unit[Pow[ParticleDensityKind,Literal[-1]]])->_C[W,NoSystem]:...
  @_v
  def apply(self,function:Callable[[V],V],/)->_C[V,S]:...
+ @_o
  @_v
- def map_storage[W:float|np.floating[Any]|_Numerical](self,convert:Callable[[V],W],/)->_C[W,S]:...
+ def map_storage[W:np.floating[Any]|_Numerical](self,convert:Callable[[V],W],/)->_C[W,S]:...
+ @_o
+ def map_storage(self,convert:Callable[[V],_PythonFloat],/)->_C[float,S]:...
 class _PerParticleDensityConstant(Constant[Pow[ParticleDensityKind,Literal[-1]]]):
  @_v
  def to_system[T:AnySystem](self,system:type[T])->_C[float,T]:...

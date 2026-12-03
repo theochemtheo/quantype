@@ -112,7 +112,7 @@ from quantype._products.VelocityInverseTime import VelocityInverseTime
 from quantype._products.VelocityPerInverseTime import VelocityPerInverseTime
 from quantype._products.VolumeInverseTime import VolumeInverseTime
 from quantype._products.VolumePerInverseTime import VolumePerInverseTime
-from quantype.core import Quantity,Unit,_IntArray,_Numerical,_Scalar
+from quantype.core import Quantity,Unit,_IntArray,_Numerical,_PythonFloat,_Scalar
 from quantype.kinds import Div,InverseTimeKind,Mul,Pow
 from quantype.systems import AnySystem,NoSystem,UnitSystem
 V=TypeVar("V")
@@ -144,8 +144,11 @@ class InverseTime(Quantity[InverseTimeKind,V,S]):
  def from_magnitude[W](cls,value:W,unit:Unit[InverseTimeKind])->InverseTime[W,NoSystem]:...
  @_v
  def apply(self,function:Callable[[V],V],/)->InverseTime[V,S]:...
+ @_o
  @_v
- def map_storage[W:float|np.floating[Any]|_Numerical](self,convert:Callable[[V],W],/)->InverseTime[W,S]:...
+ def map_storage[W:np.floating[Any]|_Numerical](self,convert:Callable[[V],W],/)->InverseTime[W,S]:...
+ @_o
+ def map_storage(self,convert:Callable[[V],_PythonFloat],/)->InverseTime[float,S]:...
  @classmethod
  @_v
  def reinterpret[W,T:AnySystem](cls,quantity:Quantity[Any,W,T])->InverseTime[W,T]:...

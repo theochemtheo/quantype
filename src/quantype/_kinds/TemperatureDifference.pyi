@@ -114,7 +114,7 @@ from quantype._products.VelocityPerTemperatureDifference import(VelocityPerTempe
 from quantype._products.VelocityTemperatureDifference import(VelocityTemperatureDifference,)
 from quantype._products.VolumePerTemperatureDifference import(VolumePerTemperatureDifference,)
 from quantype._products.VolumeTemperatureDifference import VolumeTemperatureDifference
-from quantype.core import Quantity,Unit,_IntArray,_Numerical,_Scalar
+from quantype.core import Quantity,Unit,_IntArray,_Numerical,_PythonFloat,_Scalar
 from quantype.kinds import Div,Mul,Pow,TemperatureDifferenceKind
 from quantype.systems import AnySystem,NoSystem,UnitSystem
 V=TypeVar("V")
@@ -146,8 +146,11 @@ class TemperatureDifference(Quantity[TemperatureDifferenceKind,V,S]):
  def from_magnitude[W](cls,value:W,unit:Unit[TemperatureDifferenceKind])->TemperatureDifference[W,NoSystem]:...
  @_v
  def apply(self,function:Callable[[V],V],/)->TemperatureDifference[V,S]:...
+ @_o
  @_v
- def map_storage[W:float|np.floating[Any]|_Numerical](self,convert:Callable[[V],W],/)->TemperatureDifference[W,S]:...
+ def map_storage[W:np.floating[Any]|_Numerical](self,convert:Callable[[V],W],/)->TemperatureDifference[W,S]:...
+ @_o
+ def map_storage(self,convert:Callable[[V],_PythonFloat],/)->TemperatureDifference[float,S]:...
  @classmethod
  @_v
  def reinterpret[W,T:AnySystem](cls,quantity:Quantity[Any,W,T])->TemperatureDifference[W,T]:...

@@ -144,6 +144,13 @@ read-only NumPy arrays (writing through such a tensor is unsafe). Copy the array
 first if needed, e.g.
 `source.map_storage(lambda a: torch.from_numpy(a.copy()))`.
 
+For Python scalar storage, the converter must return a `float`, not an `int`.
+The type checker ty allows a function annotated `-> float` to return an integer.
+If ty rejects `q.map_storage(f)` for that reason, use
+`q.map_storage(lambda x: float(f(x)))` to make the conversion explicit.
+If Pyrefly 1.2 reports an unknown lambda parameter, pass a named function with
+annotated input and return types instead.
+
 For a GPU already available to your application, use
 `q.apply(lambda raw: raw.to("cuda"))`; no GPU is needed above. To detach use
 `q.apply(lambda raw: raw.detach())`. For host extraction from Torch, explicitly

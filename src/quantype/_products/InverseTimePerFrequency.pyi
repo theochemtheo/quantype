@@ -45,7 +45,7 @@ from quantype._constants.Time import _TimeConstant
 from quantype._constants.Velocity import _VelocityConstant
 from quantype._constants.Volume import _VolumeConstant
 from quantype._generated import(Acceleration,Action,Angle,Area,AtomCount,Charge,Dimensionless,DipoleMoment,ElectricField,ElectricPotential,ElectronCount,ElectronDensity,Energy,EnergyDensity,EnergyPerAtom,EnergyPerVolume,Entropy,Force,ForceConstant,Frequency,InverseTime,Length,MagneticMoment,Magnetization,Mass,MassDensity,Momentum,ParticleDensity,Pressure,Temperature,TemperatureDifference,TemperatureRate,Time,Velocity,Volume,)
-from quantype.core import(Constant,Quantity,Unit,_IntArray,_Numerical,_Operand,_Scalar,)
+from quantype.core import(Constant,Quantity,Unit,_IntArray,_Numerical,_Operand,_PythonFloat,_Scalar,)
 from quantype.kinds import DimensionlessKind,Div,FrequencyKind,InverseTimeKind,Mul
 from quantype.products import InverseTimePerFrequency as _C
 from quantype.systems import AnySystem,NoSystem,UnitSystem
@@ -1538,8 +1538,11 @@ class InverseTimePerFrequency(Quantity[Div[InverseTimeKind,FrequencyKind],V,S]):
  def from_magnitude[W](cls,value:W,unit:Unit[Div[InverseTimeKind,FrequencyKind]])->_C[W,NoSystem]:...
  @_v
  def apply(self,function:Callable[[V],V],/)->_C[V,S]:...
+ @_o
  @_v
- def map_storage[W:float|np.floating[Any]|_Numerical](self,convert:Callable[[V],W],/)->_C[W,S]:...
+ def map_storage[W:np.floating[Any]|_Numerical](self,convert:Callable[[V],W],/)->_C[W,S]:...
+ @_o
+ def map_storage(self,convert:Callable[[V],_PythonFloat],/)->_C[float,S]:...
 class _InverseTimePerFrequencyConstant(Constant[Div[InverseTimeKind,FrequencyKind]]):
  @_v
  def to_system[T:AnySystem](self,system:type[T])->_C[float,T]:...

@@ -13,7 +13,7 @@ from quantype._constants.Acceleration import _AccelerationConstant
 from quantype._constants.Dimensionless import _DimensionlessConstant
 from quantype._constants.ElectronCount import _ElectronCountConstant
 from quantype._generated import Acceleration,Dimensionless,ElectronCount
-from quantype.core import(Constant,Quantity,Unit,_IntArray,_Numerical,_Operand,_Scalar,)
+from quantype.core import(Constant,Quantity,Unit,_IntArray,_Numerical,_Operand,_PythonFloat,_Scalar,)
 from quantype.kinds import(AccelerationKind,DimensionlessKind,Div,ElectronCountKind,Mul,)
 from quantype.products import ElectronCountAcceleration as _C
 from quantype.systems import AnySystem,NoSystem,UnitSystem
@@ -150,8 +150,11 @@ class ElectronCountAcceleration(Quantity[Mul[ElectronCountKind,AccelerationKind]
  def from_magnitude[W](cls,value:W,unit:Unit[Mul[ElectronCountKind,AccelerationKind]])->_C[W,NoSystem]:...
  @_v
  def apply(self,function:Callable[[V],V],/)->_C[V,S]:...
+ @_o
  @_v
- def map_storage[W:float|np.floating[Any]|_Numerical](self,convert:Callable[[V],W],/)->_C[W,S]:...
+ def map_storage[W:np.floating[Any]|_Numerical](self,convert:Callable[[V],W],/)->_C[W,S]:...
+ @_o
+ def map_storage(self,convert:Callable[[V],_PythonFloat],/)->_C[float,S]:...
 class _ElectronCountAccelerationConstant(Constant[Mul[ElectronCountKind,AccelerationKind]]):
  @_v
  def to_system[T:AnySystem](self,system:type[T])->_C[float,T]:...

@@ -389,7 +389,13 @@ def literal_exponents(name: str, catalogue: Catalogue) -> list[int]:
 
 
 def map_storage_stub(result: str) -> str:
-    return f"    @override\n    def map_storage[W: float | np.floating[Any] | _Numerical](self, convert: Callable[[V], W], /) -> {result}: ...\n"
+    return overloads(
+        [
+            f"def map_storage[W: np.floating[Any] | _Numerical](self, convert: Callable[[V], W], /) -> {result.format('W')}: ...",
+            f"def map_storage(self, convert: Callable[[V], _PythonFloat], /) -> {result.format('float')}: ...",
+        ],
+        overrides=True,
+    )
 
 
 def quantity_methods(name: str, catalogue: Catalogue, table: Table) -> str:
@@ -398,7 +404,7 @@ def quantity_methods(name: str, catalogue: Catalogue, table: Table) -> str:
     text += f"    @classmethod\n    @override\n    def from_value[W, T: UnitSystem](cls, value: W, system: type[T]) -> {name}[W, T]: ...\n"
     text += f"    @classmethod\n    @override\n    def from_magnitude[W](cls, value: W, unit: Unit[{name}Kind]) -> {name}[W, NoSystem]: ...\n"
     text += f"    @override\n    def apply(self, function: Callable[[V], V], /) -> {name}[V, S]: ...\n"
-    text += map_storage_stub(f"{name}[W, S]")
+    text += map_storage_stub(f"{name}[{{}}, S]")
     text += f"    @classmethod\n    @override\n    def reinterpret[W, T: AnySystem](cls, quantity: Quantity[Any, W, T]) -> {name}[W, T]: ...\n"
     # A string holds one number; other inputs may hold arrays.
     text += f"    @overload\n    @classmethod\n    @override\n    def parse(cls, data: str, *, units: tuple[Unit[Any], ...] = ()) -> {name}[float, S]: ...\n"
@@ -616,7 +622,7 @@ def structural_quantity_stub() -> str:
     )
     text += "    @override\n    def item(self) -> Quantity[K, float, S]: ...\n"
     text += "    @override\n    def to_numpy(self) -> Quantity[K, npt.NDArray[np.float64], S]: ...\n"
-    text += map_storage_stub("Quantity[K, W, S]")
+    text += map_storage_stub("Quantity[K, {}, S]")
     return text
 
 
@@ -731,7 +737,9 @@ def generated_stub(catalogue: Catalogue, package: str) -> str:
     if any(name in used for name in typing):
         stub += "from typing import " + ", ".join(n for n in typing if n in used) + "\n"
     stub += numpy_imports(used)
-    core = [n for n in ("_IntArray", "_Numerical", "_Scalar") if n in used]
+    core = [
+        n for n in ("_IntArray", "_Numerical", "_PythonFloat", "_Scalar") if n in used
+    ]
     if core:
         stub += "from quantype.core import " + ", ".join(core) + "\n"
     if package != "quantype":
@@ -772,7 +780,11 @@ def kind_module(name: str, catalogue: Catalogue, package: str, table: Table) -> 
     typing = ("Any", "Literal", "Never", "Protocol", "overload", "override")
     text += "from typing import " + ", ".join(n for n in typing if n in used) + "\n"
     text += numpy_imports(used)
-    core = [n for n in ("Unit", "_IntArray", "_Numerical", "_Scalar") if n in used]
+    core = [
+        n
+        for n in ("Unit", "_IntArray", "_Numerical", "_PythonFloat", "_Scalar")
+        if n in used
+    ]
     if core:
         text += "from quantype.core import " + ", ".join(core) + "\n"
     text += (

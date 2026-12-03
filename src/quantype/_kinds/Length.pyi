@@ -103,7 +103,7 @@ from quantype._products.TemperaturePerLength import TemperaturePerLength
 from quantype._products.TemperatureRatePerLength import TemperatureRatePerLength
 from quantype._products.TimePerLength import TimePerLength
 from quantype._products.VelocityPerLength import VelocityPerLength
-from quantype.core import Quantity,Unit,_IntArray,_Numerical,_Scalar
+from quantype.core import Quantity,Unit,_IntArray,_Numerical,_PythonFloat,_Scalar
 from quantype.kinds import Div,LengthKind,Mul,Pow
 from quantype.systems import AnySystem,NoSystem,UnitSystem
 V=TypeVar("V")
@@ -135,8 +135,11 @@ class Length(Quantity[LengthKind,V,S]):
  def from_magnitude[W](cls,value:W,unit:Unit[LengthKind])->Length[W,NoSystem]:...
  @_v
  def apply(self,function:Callable[[V],V],/)->Length[V,S]:...
+ @_o
  @_v
- def map_storage[W:float|np.floating[Any]|_Numerical](self,convert:Callable[[V],W],/)->Length[W,S]:...
+ def map_storage[W:np.floating[Any]|_Numerical](self,convert:Callable[[V],W],/)->Length[W,S]:...
+ @_o
+ def map_storage(self,convert:Callable[[V],_PythonFloat],/)->Length[float,S]:...
  @classmethod
  @_v
  def reinterpret[W,T:AnySystem](cls,quantity:Quantity[Any,W,T])->Length[W,T]:...

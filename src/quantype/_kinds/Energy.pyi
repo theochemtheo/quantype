@@ -114,7 +114,7 @@ from quantype._products.VelocityEnergy import VelocityEnergy
 from quantype._products.VelocityPerEnergy import VelocityPerEnergy
 from quantype._products.VolumeEnergy import VolumeEnergy
 from quantype._products.VolumePerEnergy import VolumePerEnergy
-from quantype.core import Quantity,Unit,_IntArray,_Numerical,_Scalar
+from quantype.core import Quantity,Unit,_IntArray,_Numerical,_PythonFloat,_Scalar
 from quantype.kinds import Div,EnergyKind,Mul,Pow
 from quantype.systems import AnySystem,NoSystem,UnitSystem
 V=TypeVar("V")
@@ -146,8 +146,11 @@ class Energy(Quantity[EnergyKind,V,S]):
  def from_magnitude[W](cls,value:W,unit:Unit[EnergyKind])->Energy[W,NoSystem]:...
  @_v
  def apply(self,function:Callable[[V],V],/)->Energy[V,S]:...
+ @_o
  @_v
- def map_storage[W:float|np.floating[Any]|_Numerical](self,convert:Callable[[V],W],/)->Energy[W,S]:...
+ def map_storage[W:np.floating[Any]|_Numerical](self,convert:Callable[[V],W],/)->Energy[W,S]:...
+ @_o
+ def map_storage(self,convert:Callable[[V],_PythonFloat],/)->Energy[float,S]:...
  @classmethod
  @_v
  def reinterpret[W,T:AnySystem](cls,quantity:Quantity[Any,W,T])->Energy[W,T]:...

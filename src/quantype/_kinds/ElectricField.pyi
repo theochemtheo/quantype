@@ -110,7 +110,7 @@ from quantype._products.VelocityElectricField import VelocityElectricField
 from quantype._products.VelocityPerElectricField import VelocityPerElectricField
 from quantype._products.VolumeElectricField import VolumeElectricField
 from quantype._products.VolumePerElectricField import VolumePerElectricField
-from quantype.core import Quantity,Unit,_IntArray,_Numerical,_Scalar
+from quantype.core import Quantity,Unit,_IntArray,_Numerical,_PythonFloat,_Scalar
 from quantype.kinds import Div,ElectricFieldKind,Mul,Pow
 from quantype.systems import AnySystem,NoSystem,UnitSystem
 V=TypeVar("V")
@@ -142,8 +142,11 @@ class ElectricField(Quantity[ElectricFieldKind,V,S]):
  def from_magnitude[W](cls,value:W,unit:Unit[ElectricFieldKind])->ElectricField[W,NoSystem]:...
  @_v
  def apply(self,function:Callable[[V],V],/)->ElectricField[V,S]:...
+ @_o
  @_v
- def map_storage[W:float|np.floating[Any]|_Numerical](self,convert:Callable[[V],W],/)->ElectricField[W,S]:...
+ def map_storage[W:np.floating[Any]|_Numerical](self,convert:Callable[[V],W],/)->ElectricField[W,S]:...
+ @_o
+ def map_storage(self,convert:Callable[[V],_PythonFloat],/)->ElectricField[float,S]:...
  @classmethod
  @_v
  def reinterpret[W,T:AnySystem](cls,quantity:Quantity[Any,W,T])->ElectricField[W,T]:...

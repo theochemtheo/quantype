@@ -112,7 +112,7 @@ from quantype._products.VelocityForceConstant import VelocityForceConstant
 from quantype._products.VelocityPerForceConstant import VelocityPerForceConstant
 from quantype._products.VolumeForceConstant import VolumeForceConstant
 from quantype._products.VolumePerForceConstant import VolumePerForceConstant
-from quantype.core import Quantity,Unit,_IntArray,_Numerical,_Scalar
+from quantype.core import Quantity,Unit,_IntArray,_Numerical,_PythonFloat,_Scalar
 from quantype.kinds import Div,ForceConstantKind,Mul,Pow
 from quantype.systems import AnySystem,NoSystem,UnitSystem
 V=TypeVar("V")
@@ -144,8 +144,11 @@ class ForceConstant(Quantity[ForceConstantKind,V,S]):
  def from_magnitude[W](cls,value:W,unit:Unit[ForceConstantKind])->ForceConstant[W,NoSystem]:...
  @_v
  def apply(self,function:Callable[[V],V],/)->ForceConstant[V,S]:...
+ @_o
  @_v
- def map_storage[W:float|np.floating[Any]|_Numerical](self,convert:Callable[[V],W],/)->ForceConstant[W,S]:...
+ def map_storage[W:np.floating[Any]|_Numerical](self,convert:Callable[[V],W],/)->ForceConstant[W,S]:...
+ @_o
+ def map_storage(self,convert:Callable[[V],_PythonFloat],/)->ForceConstant[float,S]:...
  @classmethod
  @_v
  def reinterpret[W,T:AnySystem](cls,quantity:Quantity[Any,W,T])->ForceConstant[W,T]:...

@@ -116,7 +116,7 @@ from quantype._products.VelocityMagneticMoment import VelocityMagneticMoment
 from quantype._products.VelocityPerMagneticMoment import VelocityPerMagneticMoment
 from quantype._products.VolumeMagneticMoment import VolumeMagneticMoment
 from quantype._products.VolumePerMagneticMoment import VolumePerMagneticMoment
-from quantype.core import Quantity,Unit,_IntArray,_Numerical,_Scalar
+from quantype.core import Quantity,Unit,_IntArray,_Numerical,_PythonFloat,_Scalar
 from quantype.kinds import Div,MagneticMomentKind,Mul,Pow
 from quantype.systems import AnySystem,NoSystem,UnitSystem
 V=TypeVar("V")
@@ -148,8 +148,11 @@ class MagneticMoment(Quantity[MagneticMomentKind,V,S]):
  def from_magnitude[W](cls,value:W,unit:Unit[MagneticMomentKind])->MagneticMoment[W,NoSystem]:...
  @_v
  def apply(self,function:Callable[[V],V],/)->MagneticMoment[V,S]:...
+ @_o
  @_v
- def map_storage[W:float|np.floating[Any]|_Numerical](self,convert:Callable[[V],W],/)->MagneticMoment[W,S]:...
+ def map_storage[W:np.floating[Any]|_Numerical](self,convert:Callable[[V],W],/)->MagneticMoment[W,S]:...
+ @_o
+ def map_storage(self,convert:Callable[[V],_PythonFloat],/)->MagneticMoment[float,S]:...
  @classmethod
  @_v
  def reinterpret[W,T:AnySystem](cls,quantity:Quantity[Any,W,T])->MagneticMoment[W,T]:...

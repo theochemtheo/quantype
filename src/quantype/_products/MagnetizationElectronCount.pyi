@@ -15,7 +15,7 @@ from quantype._constants.ElectronDensity import _ElectronDensityConstant
 from quantype._constants.MagneticMoment import _MagneticMomentConstant
 from quantype._constants.Magnetization import _MagnetizationConstant
 from quantype._generated import(Dimensionless,ElectronCount,ElectronDensity,MagneticMoment,Magnetization,)
-from quantype.core import(Constant,Quantity,Unit,_IntArray,_Numerical,_Operand,_Scalar,)
+from quantype.core import(Constant,Quantity,Unit,_IntArray,_Numerical,_Operand,_PythonFloat,_Scalar,)
 from quantype.kinds import(DimensionlessKind,Div,ElectronCountKind,MagnetizationKind,Mul,)
 from quantype.products import MagnetizationElectronCount as _C
 from quantype.systems import AnySystem,NoSystem,UnitSystem
@@ -168,8 +168,11 @@ class MagnetizationElectronCount(Quantity[Mul[MagnetizationKind,ElectronCountKin
  def from_magnitude[W](cls,value:W,unit:Unit[Mul[MagnetizationKind,ElectronCountKind]])->_C[W,NoSystem]:...
  @_v
  def apply(self,function:Callable[[V],V],/)->_C[V,S]:...
+ @_o
  @_v
- def map_storage[W:float|np.floating[Any]|_Numerical](self,convert:Callable[[V],W],/)->_C[W,S]:...
+ def map_storage[W:np.floating[Any]|_Numerical](self,convert:Callable[[V],W],/)->_C[W,S]:...
+ @_o
+ def map_storage(self,convert:Callable[[V],_PythonFloat],/)->_C[float,S]:...
 class _MagnetizationElectronCountConstant(Constant[Mul[MagnetizationKind,ElectronCountKind]]):
  @_v
  def to_system[T:AnySystem](self,system:type[T])->_C[float,T]:...

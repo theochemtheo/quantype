@@ -19,7 +19,7 @@ from quantype._constants.Force import _ForceConstant
 from quantype._constants.ForceConstant import _ForceConstantConstant
 from quantype._constants.Length import _LengthConstant
 from quantype._generated import(Area,Charge,Dimensionless,DipoleMoment,ElectricField,ElectricPotential,Force,ForceConstant,Length,)
-from quantype.core import(Constant,Quantity,Unit,_IntArray,_Numerical,_Operand,_Scalar,)
+from quantype.core import(Constant,Quantity,Unit,_IntArray,_Numerical,_Operand,_PythonFloat,_Scalar,)
 from quantype.kinds import DimensionlessKind,Div,ElectricFieldKind,LengthKind,Mul
 from quantype.products import ElectricFieldPerLength as _C
 from quantype.systems import AnySystem,NoSystem,UnitSystem
@@ -300,8 +300,11 @@ class ElectricFieldPerLength(Quantity[Div[ElectricFieldKind,LengthKind],V,S]):
  def from_magnitude[W](cls,value:W,unit:Unit[Div[ElectricFieldKind,LengthKind]])->_C[W,NoSystem]:...
  @_v
  def apply(self,function:Callable[[V],V],/)->_C[V,S]:...
+ @_o
  @_v
- def map_storage[W:float|np.floating[Any]|_Numerical](self,convert:Callable[[V],W],/)->_C[W,S]:...
+ def map_storage[W:np.floating[Any]|_Numerical](self,convert:Callable[[V],W],/)->_C[W,S]:...
+ @_o
+ def map_storage(self,convert:Callable[[V],_PythonFloat],/)->_C[float,S]:...
 class _ElectricFieldPerLengthConstant(Constant[Div[ElectricFieldKind,LengthKind]]):
  @_v
  def to_system[T:AnySystem](self,system:type[T])->_C[float,T]:...

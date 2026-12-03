@@ -114,7 +114,7 @@ from quantype._products.TimePressure import TimePressure
 from quantype._products.VelocityPerPressure import VelocityPerPressure
 from quantype._products.VelocityPressure import VelocityPressure
 from quantype._products.VolumePerPressure import VolumePerPressure
-from quantype.core import Quantity,Unit,_IntArray,_Numerical,_Scalar
+from quantype.core import Quantity,Unit,_IntArray,_Numerical,_PythonFloat,_Scalar
 from quantype.kinds import Div,Mul,Pow,PressureKind
 from quantype.systems import AnySystem,NoSystem,UnitSystem
 V=TypeVar("V")
@@ -146,8 +146,11 @@ class Pressure(Quantity[PressureKind,V,S]):
  def from_magnitude[W](cls,value:W,unit:Unit[PressureKind])->Pressure[W,NoSystem]:...
  @_v
  def apply(self,function:Callable[[V],V],/)->Pressure[V,S]:...
+ @_o
  @_v
- def map_storage[W:float|np.floating[Any]|_Numerical](self,convert:Callable[[V],W],/)->Pressure[W,S]:...
+ def map_storage[W:np.floating[Any]|_Numerical](self,convert:Callable[[V],W],/)->Pressure[W,S]:...
+ @_o
+ def map_storage(self,convert:Callable[[V],_PythonFloat],/)->Pressure[float,S]:...
  @classmethod
  @_v
  def reinterpret[W,T:AnySystem](cls,quantity:Quantity[Any,W,T])->Pressure[W,T]:...

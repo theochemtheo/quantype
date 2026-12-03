@@ -115,7 +115,7 @@ from quantype._products.VelocityPerTemperature import VelocityPerTemperature
 from quantype._products.VelocityTemperature import VelocityTemperature
 from quantype._products.VolumePerTemperature import VolumePerTemperature
 from quantype._products.VolumeTemperature import VolumeTemperature
-from quantype.core import Quantity,Unit,_IntArray,_Numerical,_Scalar
+from quantype.core import Quantity,Unit,_IntArray,_Numerical,_PythonFloat,_Scalar
 from quantype.kinds import Div,Mul,Pow,TemperatureKind
 from quantype.systems import AnySystem,NoSystem,UnitSystem
 V=TypeVar("V")
@@ -147,8 +147,11 @@ class Temperature(Quantity[TemperatureKind,V,S]):
  def from_magnitude[W](cls,value:W,unit:Unit[TemperatureKind])->Temperature[W,NoSystem]:...
  @_v
  def apply(self,function:Callable[[V],V],/)->Temperature[V,S]:...
+ @_o
  @_v
- def map_storage[W:float|np.floating[Any]|_Numerical](self,convert:Callable[[V],W],/)->Temperature[W,S]:...
+ def map_storage[W:np.floating[Any]|_Numerical](self,convert:Callable[[V],W],/)->Temperature[W,S]:...
+ @_o
+ def map_storage(self,convert:Callable[[V],_PythonFloat],/)->Temperature[float,S]:...
  @classmethod
  @_v
  def reinterpret[W,T:AnySystem](cls,quantity:Quantity[Any,W,T])->Temperature[W,T]:...

@@ -19,7 +19,7 @@ from quantype._constants.Momentum import _MomentumConstant
 from quantype._constants.Time import _TimeConstant
 from quantype._constants.Velocity import _VelocityConstant
 from quantype._generated import(Charge,Dimensionless,ElectricField,ElectricPotential,Frequency,InverseTime,Momentum,Time,Velocity,)
-from quantype.core import(Constant,Quantity,Unit,_IntArray,_Numerical,_Operand,_Scalar,)
+from quantype.core import(Constant,Quantity,Unit,_IntArray,_Numerical,_Operand,_PythonFloat,_Scalar,)
 from quantype.kinds import(DimensionlessKind,Div,ElectricPotentialKind,Mul,VelocityKind,)
 from quantype.products import ElectricPotentialPerVelocity as _C
 from quantype.systems import AnySystem,NoSystem,UnitSystem
@@ -292,8 +292,11 @@ class ElectricPotentialPerVelocity(Quantity[Div[ElectricPotentialKind,VelocityKi
  def from_magnitude[W](cls,value:W,unit:Unit[Div[ElectricPotentialKind,VelocityKind]])->_C[W,NoSystem]:...
  @_v
  def apply(self,function:Callable[[V],V],/)->_C[V,S]:...
+ @_o
  @_v
- def map_storage[W:float|np.floating[Any]|_Numerical](self,convert:Callable[[V],W],/)->_C[W,S]:...
+ def map_storage[W:np.floating[Any]|_Numerical](self,convert:Callable[[V],W],/)->_C[W,S]:...
+ @_o
+ def map_storage(self,convert:Callable[[V],_PythonFloat],/)->_C[float,S]:...
 class _ElectricPotentialPerVelocityConstant(Constant[Div[ElectricPotentialKind,VelocityKind]]):
  @_v
  def to_system[T:AnySystem](self,system:type[T])->_C[float,T]:...

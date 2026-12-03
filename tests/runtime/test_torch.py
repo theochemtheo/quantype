@@ -427,7 +427,7 @@ def test_map_storage_rejects_nonfloating_results() -> None:
     with pytest.raises(TypeError, match="floating dtype"):
         quantity.map_storage(lambda a: torch.tensor(a, dtype=torch.int64))
     with pytest.raises(TypeError, match="floating dtype"):
-        quantity.map_storage(lambda _: 1)
+        quantity.map_storage(lambda _: cast("Any", 1))
 
 
 @pytest.mark.parametrize(

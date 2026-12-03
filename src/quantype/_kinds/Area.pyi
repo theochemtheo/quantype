@@ -111,7 +111,7 @@ from quantype._products.TemperaturePerArea import TemperaturePerArea
 from quantype._products.TemperatureRatePerArea import TemperatureRatePerArea
 from quantype._products.TimePerArea import TimePerArea
 from quantype._products.VelocityPerArea import VelocityPerArea
-from quantype.core import Quantity,Unit,_IntArray,_Numerical,_Scalar
+from quantype.core import Quantity,Unit,_IntArray,_Numerical,_PythonFloat,_Scalar
 from quantype.kinds import AreaKind,Div,Mul,Pow
 from quantype.systems import AnySystem,NoSystem,UnitSystem
 V=TypeVar("V")
@@ -143,8 +143,11 @@ class Area(Quantity[AreaKind,V,S]):
  def from_magnitude[W](cls,value:W,unit:Unit[AreaKind])->Area[W,NoSystem]:...
  @_v
  def apply(self,function:Callable[[V],V],/)->Area[V,S]:...
+ @_o
  @_v
- def map_storage[W:float|np.floating[Any]|_Numerical](self,convert:Callable[[V],W],/)->Area[W,S]:...
+ def map_storage[W:np.floating[Any]|_Numerical](self,convert:Callable[[V],W],/)->Area[W,S]:...
+ @_o
+ def map_storage(self,convert:Callable[[V],_PythonFloat],/)->Area[float,S]:...
  @classmethod
  @_v
  def reinterpret[W,T:AnySystem](cls,quantity:Quantity[Any,W,T])->Area[W,T]:...

@@ -13,7 +13,7 @@ from quantype._constants.Dimensionless import _DimensionlessConstant
 from quantype._constants.ElectricPotential import _ElectricPotentialConstant
 from quantype._constants.Momentum import _MomentumConstant
 from quantype._generated import Dimensionless,ElectricPotential,Momentum
-from quantype.core import(Constant,Quantity,Unit,_IntArray,_Numerical,_Operand,_Scalar,)
+from quantype.core import(Constant,Quantity,Unit,_IntArray,_Numerical,_Operand,_PythonFloat,_Scalar,)
 from quantype.kinds import(DimensionlessKind,Div,ElectricPotentialKind,MomentumKind,Mul,)
 from quantype.products import MomentumElectricPotential as _C
 from quantype.systems import AnySystem,NoSystem,UnitSystem
@@ -150,8 +150,11 @@ class MomentumElectricPotential(Quantity[Mul[MomentumKind,ElectricPotentialKind]
  def from_magnitude[W](cls,value:W,unit:Unit[Mul[MomentumKind,ElectricPotentialKind]])->_C[W,NoSystem]:...
  @_v
  def apply(self,function:Callable[[V],V],/)->_C[V,S]:...
+ @_o
  @_v
- def map_storage[W:float|np.floating[Any]|_Numerical](self,convert:Callable[[V],W],/)->_C[W,S]:...
+ def map_storage[W:np.floating[Any]|_Numerical](self,convert:Callable[[V],W],/)->_C[W,S]:...
+ @_o
+ def map_storage(self,convert:Callable[[V],_PythonFloat],/)->_C[float,S]:...
 class _MomentumElectricPotentialConstant(Constant[Mul[MomentumKind,ElectricPotentialKind]]):
  @_v
  def to_system[T:AnySystem](self,system:type[T])->_C[float,T]:...

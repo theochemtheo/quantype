@@ -46,7 +46,7 @@ from quantype._kinds.TemperatureRate import TemperatureRate
 from quantype._kinds.Time import Time
 from quantype._kinds.Velocity import Velocity
 from quantype._kinds.Volume import Volume
-from quantype.core import Quantity,Unit,_IntArray,_Numerical,_Scalar
+from quantype.core import Quantity,Unit,_IntArray,_Numerical,_PythonFloat,_Scalar
 from quantype.kinds import DimensionlessKind,Div,Mul,Pow
 from quantype.systems import AnySystem,NoSystem,UnitSystem
 V=TypeVar("V")
@@ -78,8 +78,11 @@ class Dimensionless(Quantity[DimensionlessKind,V,S]):
  def from_magnitude[W](cls,value:W,unit:Unit[DimensionlessKind])->Dimensionless[W,NoSystem]:...
  @_v
  def apply(self,function:Callable[[V],V],/)->Dimensionless[V,S]:...
+ @_o
  @_v
- def map_storage[W:float|np.floating[Any]|_Numerical](self,convert:Callable[[V],W],/)->Dimensionless[W,S]:...
+ def map_storage[W:np.floating[Any]|_Numerical](self,convert:Callable[[V],W],/)->Dimensionless[W,S]:...
+ @_o
+ def map_storage(self,convert:Callable[[V],_PythonFloat],/)->Dimensionless[float,S]:...
  @classmethod
  @_v
  def reinterpret[W,T:AnySystem](cls,quantity:Quantity[Any,W,T])->Dimensionless[W,T]:...

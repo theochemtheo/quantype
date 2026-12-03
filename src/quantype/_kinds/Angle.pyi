@@ -116,7 +116,7 @@ from quantype._products.VelocityAngle import VelocityAngle
 from quantype._products.VelocityPerAngle import VelocityPerAngle
 from quantype._products.VolumeAngle import VolumeAngle
 from quantype._products.VolumePerAngle import VolumePerAngle
-from quantype.core import Quantity,Unit,_IntArray,_Numerical,_Scalar
+from quantype.core import Quantity,Unit,_IntArray,_Numerical,_PythonFloat,_Scalar
 from quantype.kinds import AngleKind,Div,Mul,Pow
 from quantype.systems import AnySystem,NoSystem,UnitSystem
 V=TypeVar("V")
@@ -148,8 +148,11 @@ class Angle(Quantity[AngleKind,V,S]):
  def from_magnitude[W](cls,value:W,unit:Unit[AngleKind])->Angle[W,NoSystem]:...
  @_v
  def apply(self,function:Callable[[V],V],/)->Angle[V,S]:...
+ @_o
  @_v
- def map_storage[W:float|np.floating[Any]|_Numerical](self,convert:Callable[[V],W],/)->Angle[W,S]:...
+ def map_storage[W:np.floating[Any]|_Numerical](self,convert:Callable[[V],W],/)->Angle[W,S]:...
+ @_o
+ def map_storage(self,convert:Callable[[V],_PythonFloat],/)->Angle[float,S]:...
  @classmethod
  @_v
  def reinterpret[W,T:AnySystem](cls,quantity:Quantity[Any,W,T])->Angle[W,T]:...

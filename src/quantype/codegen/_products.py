@@ -43,6 +43,7 @@ _CORE = (
     "_IntArray",
     "_Numerical",
     "_Operand",
+    "_PythonFloat",
     "_Scalar",
 )
 
@@ -140,7 +141,7 @@ def pair_class(pair: Pair, table: Table) -> str:
     text += f"    @classmethod\n    @override\n    def from_value[W, T: UnitSystem](cls, value: W, system: type[T]) -> {name}[W, T]: ...\n"
     text += f"    @classmethod\n    @override\n    def from_magnitude[W](cls, value: W, unit: Unit[{pair.marker}]) -> {name}[W, NoSystem]: ...\n"
     text += f"    @override\n    def apply(self, function: Callable[[V], V], /) -> {name}[V, S]: ...\n"
-    text += map_storage_stub(f"{name}[W, S]")
+    text += map_storage_stub(f"{name}[{{}}, S]")
     return text
 
 

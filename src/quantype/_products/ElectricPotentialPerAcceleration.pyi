@@ -13,7 +13,7 @@ from quantype._constants.Acceleration import _AccelerationConstant
 from quantype._constants.Dimensionless import _DimensionlessConstant
 from quantype._constants.ElectricPotential import _ElectricPotentialConstant
 from quantype._generated import Acceleration,Dimensionless,ElectricPotential
-from quantype.core import(Constant,Quantity,Unit,_IntArray,_Numerical,_Operand,_Scalar,)
+from quantype.core import(Constant,Quantity,Unit,_IntArray,_Numerical,_Operand,_PythonFloat,_Scalar,)
 from quantype.kinds import(AccelerationKind,DimensionlessKind,Div,ElectricPotentialKind,Mul,)
 from quantype.products import ElectricPotentialPerAcceleration as _C
 from quantype.systems import AnySystem,NoSystem,UnitSystem
@@ -174,8 +174,11 @@ class ElectricPotentialPerAcceleration(Quantity[Div[ElectricPotentialKind,Accele
  def from_magnitude[W](cls,value:W,unit:Unit[Div[ElectricPotentialKind,AccelerationKind]])->_C[W,NoSystem]:...
  @_v
  def apply(self,function:Callable[[V],V],/)->_C[V,S]:...
+ @_o
  @_v
- def map_storage[W:float|np.floating[Any]|_Numerical](self,convert:Callable[[V],W],/)->_C[W,S]:...
+ def map_storage[W:np.floating[Any]|_Numerical](self,convert:Callable[[V],W],/)->_C[W,S]:...
+ @_o
+ def map_storage(self,convert:Callable[[V],_PythonFloat],/)->_C[float,S]:...
 class _ElectricPotentialPerAccelerationConstant(Constant[Div[ElectricPotentialKind,AccelerationKind]]):
  @_v
  def to_system[T:AnySystem](self,system:type[T])->_C[float,T]:...
