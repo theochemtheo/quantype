@@ -264,18 +264,34 @@ def _product(
     left: Quantity[Any, Any, Any],
     right: Quantity[Any, Any, Any],
 ) -> Quantity[Any, Any, Any]:
-    """``_composite`` for a product or quotient, in one lookup: the hot path."""
-    stored, display, source, target = _product_units(
-        operation,
-        kind,
-        cast("Unit[Any]", left._storage),
-        cast("Unit[Any]", right._storage),
-        cast("Unit[Any]", left._display or left.unit),
-        cast("Unit[Any]", right._display or right.unit),
-    )
-    if source != target:
-        raw = rescale(raw, source, target)
-    return _wrap(kind, raw, NoSystem, display=display, storage=stored)
+    if left._storage is None:
+        scale = _product_scale(
+            left._system, left._semantic, right._semantic, kind, operation
+        )
+        raw = _rescaled(raw, scale)
+        stored = display = None
+    else:
+        stored, display, source, target = _product_units(
+            operation,
+            kind,
+            left._storage,
+            cast("Unit[Any]", right._storage),
+            cast("Unit[Any]", left._display or left.unit),
+            cast("Unit[Any]", right._display or right.unit),
+        )
+        if source != target:
+            raw = rescale(raw, source, target)
+    if (
+        type(raw) is not float
+        and (numpy := sys.modules.get("numpy")) is not None
+        and isinstance(raw, numpy.generic)
+        and (
+            isinstance(left._value, numpy.ndarray)
+            or isinstance(right._value, numpy.ndarray)
+        )
+    ):
+        raw = numpy.asarray(raw)
+    return _wrap(kind, raw, left._system, display=display, storage=stored)
 
 
 @cache
@@ -875,12 +891,7 @@ class Quantity[K, V, S: AnySystem]:
                 left, rhs = left._adopted(rhs)
                 lhs = left._value
             kind = product("mul", left._semantic, rhs._semantic)
-            if left._storage is not None and rhs._storage is not None:
-                return _product("mul", kind, lhs * rhs._value, left, rhs)
-            scale = _product_scale(
-                left._system, left._semantic, rhs._semantic, kind, "mul"
-            )
-            return _wrap(kind, _rescaled(lhs * rhs._value, scale), left._system)
+            return _product("mul", kind, lhs * rhs._value, left, rhs)
         if isinstance(other, Constant):
             return NotImplemented  # the constant adopts this quantity's system
         return self._scaled(keep_storage(lhs, lhs * self._operand(other)))
@@ -896,12 +907,7 @@ class Quantity[K, V, S: AnySystem]:
                 left, rhs = left._adopted(rhs)
                 lhs = left._value
             kind = product("div", left._semantic, rhs._semantic)
-            if left._storage is not None and rhs._storage is not None:
-                return _product("div", kind, lhs / rhs._value, left, rhs)
-            scale = _product_scale(
-                left._system, left._semantic, rhs._semantic, kind, "div"
-            )
-            return _wrap(kind, _rescaled(lhs / rhs._value, scale), left._system)
+            return _product("div", kind, lhs / rhs._value, left, rhs)
         if isinstance(other, Constant):
             return NotImplemented  # the constant adopts this quantity's system
         return self._scaled(keep_storage(lhs, lhs / self._operand(other)))

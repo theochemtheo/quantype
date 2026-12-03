@@ -266,6 +266,22 @@ def test_integer_and_boolean_array_indexing_select_rows() -> None:
     assert isinstance(rows, Force)
 
 
+def test_scalar_shaped_array_products_keep_array_storage() -> None:
+    length = Length.from_value(np.array(2.0), SI)
+    mixed = length / (1.0 * u.fs)
+    indexed = u.angstrom(np.array([2.0]))[0]
+    for raw, expected in (
+        (mixed.value, 2e15),
+        ((indexed * u.nm(1.0)).magnitude(u.angstrom_squared), 20.0),
+        ((u.fs(4.0) / indexed).magnitude(), 2.0),
+    ):
+        assert isinstance(raw, np.ndarray)
+        assert raw.shape == ()
+        assert raw.item() == pytest.approx(expected)
+    scalar = u.angstrom(np.float32(2.0)) / u.fs(np.float32(1.0))
+    assert type(scalar.magnitude()) is np.float32
+
+
 def test_an_element_is_zero_dimensional_until_item() -> None:
     forces = Force.from_value(_read_only(), SI)
     element = forces[1, 2]
