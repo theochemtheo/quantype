@@ -27,9 +27,9 @@ import jax
 
 from quantype import _generated
 from quantype._internal import _products
-from quantype._internal._semantics import Semantic
+from quantype._internal._semantics import Semantic, product
 from quantype._internal._systems import AnySystem, coherence
-from quantype.core import Quantity, _rescaled, _wrap, result_kind
+from quantype.core import Quantity, _rescaled, _wrap
 
 # These aliases describe the intentionally dynamic backend integration boundary.
 type _Quantity = Quantity[Any, Any, Any]
@@ -182,7 +182,7 @@ def _derivative(
     """A raw derivative as a quantity; coherent except where a kind is overridden."""
     kind: Semantic = output._semantic
     for _ in range(order):
-        kind = result_kind("div", kind, argument._semantic)
+        kind = product("div", kind, argument._semantic)
     system = argument._system
     inputs = math.pow(coherence(system, argument._semantic), order)
     scale = coherence(system, output._semantic) / inputs / coherence(system, kind)

@@ -266,13 +266,16 @@ Systems derive units from axes rather than a closed list of kinds. A new
 automatically gets a unit in every system: `J/m^2` in SI and, when unmatched by
 a named unit, `gromacs:SurfaceTension` in `Gromacs`.
 
-`System.units` contains all non-catalogue unit definitions needed for decoding,
-including custom bases and derived system-qualified units. Pass it as
-`units=System.units` to untyped entry points or when decoding into another
-system. A target naming the system, such as `TypeAdapter(Force[float, Gromacs])`
-or `load_npz(..., Force[NDArray, Gromacs])`, finds those definitions
-automatically. Saved values name units, not their source system; they may be
-restored into any target system. The
+A built-in system's system-qualified units, such as `si:SurfaceTension`, decode
+into any target, because a quantity without a system can display in them. A
+custom system's don't: `System.units` contains all non-catalogue unit
+definitions needed for decoding, including custom bases and derived
+system-qualified units. Pass it as `units=System.units` to untyped entry points
+or when decoding into another system. A target naming the system, such as
+`TypeAdapter(Force[float, Gromacs])` or
+`load_npz(..., Force[NDArray, Gromacs])`, finds those definitions automatically.
+Saved values name units, not their source system; they may be restored into any
+target system. The
 [define-system task](../how-to/define-systems.md#decode-system-defined-units)
 shows executable parsing, JSON validation, and NPZ examples.
 

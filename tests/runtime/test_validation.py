@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import math
 import warnings
-from typing import Any, cast
+from typing import TYPE_CHECKING, Any, cast
 
 import numpy as np
 import pytest
@@ -24,10 +24,14 @@ from quantype import (
     Velocity,
     u,
 )
+from quantype._internal._lookup import resolve_unit
 from quantype._internal._registry import unit_specs
-from quantype.core import Quantity, Unit, get_unit
-from quantype.serialization import parse_quantity, resolve_unit, to_dict
+from quantype._internal._unit import get_unit
+from quantype.serialization import parse_quantity, to_dict
 from quantype.systems import UnitSystem
+
+if TYPE_CHECKING:
+    from quantype.core import Quantity, Unit
 
 
 class Simulation(BaseModel):

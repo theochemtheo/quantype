@@ -195,6 +195,7 @@ flake8-tidy-imports = { "ban-relative-imports" = "all" }
 "scripts/docs_metadata.py" = ["INP001"]
 "scripts/check_site.py" = ["INP001", "T201"]
 "scripts/checker_floors.py" = ["INP001", "T201"]
+"scripts/freeze_generated_package.py" = ["INP001", "T201"]
 "scripts/typecheck.py" = ["INP001", "T201"]
 # Numerical dispatch is deliberately dynamic and backend imports stay lazy.
 "src/quantype/core.py" = ["ANN401", "PLC0415", "SLF001"]

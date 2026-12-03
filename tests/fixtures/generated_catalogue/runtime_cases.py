@@ -88,6 +88,15 @@ def test_unit_systems_cover_new_kinds() -> None:
     assert qnp.sqrt(Length[float, SI](2, u.nm) ** 2).system is SI
 
 
+def test_system_units_decode_without_the_system() -> None:
+    tension = Pressure[float](3, u.pascal) * Length[float](2, u.length.meter)
+    wire = tension.to_dict()
+    assert wire["unit"] == "si:SurfaceTension"
+    assert SurfaceTension.parse(wire) == tension
+    bound = SurfaceTension[float, SI].from_value(6.0, SI)
+    assert SurfaceTension.parse(bound.to_dict()) == bound
+
+
 def test_kind_names_on_classes() -> None:
     assert SurfaceTension.kind == "SurfaceTension"
     assert (2 * u.angstrom * Pressure[float](1, u.pascal)).kind == "SurfaceTension"

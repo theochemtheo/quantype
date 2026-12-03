@@ -106,6 +106,14 @@ The generator owns `_products/`, `_constants/`, `_kinds/`, and
 `_generated.pyi`, including removal of obsolete modules in its private folders.
 Exclude these minified/generated files from your own formatter and linter.
 
+A generated package records the format it was generated in,
+`quantype.catalogue.GENERATED_FORMAT`, and checks it before anything else when
+it's imported. After an upgrade that changes the format, importing it raises
+`ImportError: labquantities was generated in format 1, but quantype 1.2.0 reads
+format 2. Regenerate labquantities with quantype.codegen.generate.` Rerun
+generation then. Type checkers don't run the check, so also regenerate when the
+changelog says a release needs it.
+
 Built-in units follow the process's CODATA edition. Custom factors are written
 as Python float literals fixed at generation time. NumPy-derived factors work,
 rounded to binary64; factors outside binary64's range are rejected. Consult
