@@ -1,14 +1,15 @@
-"""A quantity type's NumPy form, read through quantype.typing.SupportsToNumpy."""
+"""Explicit storage conversion and the SupportsToNumpy protocol."""
 
 from typing import assert_type
 
 import numpy as np
 import numpy.typing as npt
+import torch
 
 from quantype import Energy, Force, Length, Quantity, u
 from quantype.kinds import EnergyKind
 from quantype.products import LengthEnergy
-from quantype.systems import ASE, SI, NoSystem
+from quantype.systems import ASE, SI, AnySystem, NoSystem
 from quantype.typing import SupportsToNumpy
 
 type Array = npt.NDArray[np.float64]
@@ -39,3 +40,25 @@ def from_base(quantity: Quantity[EnergyKind, float, ASE]) -> None:
 
 def from_optional(quantity: Energy[float, ASE] | None) -> None:
     assert_type(numpy_form(quantity), Energy[Array, ASE])
+
+
+def convert[S: AnySystem](quantity: Length[Array, S]) -> None:
+    assert_type(quantity.map_storage(torch.as_tensor), Length[torch.Tensor, S])
+    assert_type(quantity.apply(np.sort), Length[Array, S])
+
+
+def convert_base(quantity: Quantity[EnergyKind, Array, SI]) -> None:
+    assert_type(
+        quantity.map_storage(torch.as_tensor), Quantity[EnergyKind, torch.Tensor, SI]
+    )
+
+
+raw = np.array([3.25], dtype=np.float32)
+unbound = Length.from_magnitude(raw, u.nm).to(u.angstrom)
+assert_type(unbound.map_storage(torch.as_tensor), Length[torch.Tensor, NoSystem])
+bound = Length.from_value(raw, SI).to(u.nm)
+assert_type(bound.map_storage(torch.as_tensor), Length[torch.Tensor, SI])
+assert_type(
+    (bound * Energy[float, SI](2.0, u.J)).map_storage(torch.as_tensor),
+    LengthEnergy[torch.Tensor, SI],
+)

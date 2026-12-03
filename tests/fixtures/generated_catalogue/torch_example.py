@@ -1,7 +1,19 @@
 """Generated Torch adapters return quantities from the application catalogue."""
 
+import numpy as np
 import torch
-from labquantities import Energy, Force, Length, Quantity, Time, u, utorch
+from labquantities import (
+    Energy,
+    Force,
+    Length,
+    Quantity,
+    SurfaceTension,
+    Time,
+    u,
+    utorch,
+)
+
+from quantype.systems import SI
 
 
 def test_gradient() -> None:
@@ -22,3 +34,13 @@ def test_structural_gradient() -> None:
     # A product class over one of its factors is the other factor.
     assert type(gradient) is Time
     torch.testing.assert_close(gradient.magnitude(), torch.tensor([3.0, 3.0]))
+
+
+def test_map_storage_custom_kind() -> None:
+    raw = np.array([3.25], dtype=np.float32)
+    source = SurfaceTension.from_value(raw, SI).to(u.surface_tension.surface_tension)
+    result = source.map_storage(torch.as_tensor)
+    assert type(result) is SurfaceTension
+    assert result.system is SI
+    assert result.unit is source.unit
+    assert result.value.data_ptr() == raw.ctypes.data

@@ -4,6 +4,7 @@ from collections.abc import Hashable
 
 import numpy as np
 import numpy.typing as npt
+import torch
 
 import quantype.numpy as qnp
 from quantype import (
@@ -144,6 +145,10 @@ def _pair(raw: float) -> npt.NDArray[np.float64]:
 
 
 apply_keeps_the_storage = Length[float](1.0, u.nm).apply(_pair)  # error
+length_array = Length.from_magnitude(np.array([3.25], dtype=np.float32), u.nm)
+length_array.apply(torch.as_tensor)  # error
+length_array.map_storage(lambda _: "not storage")  # error
+unbound_storage_value = length_array.map_storage(torch.as_tensor).value  # error
 any_system_is_no_system = x_si.to_system(AnySystem)  # error
 mixed_kinds_in_numpy = qnp.maximum(2.0 * u.nm, 2.0 * u.eV)  # error
 float_stack: Energy[float] = qnp.stack([1.0 * u.eV, 2.0 * u.eV])  # error

@@ -5,6 +5,7 @@ from typing import assert_type
 import labquantities.numpy as qnp
 import numpy as np
 import numpy.typing as npt
+import torch
 from labquantities import (
     InverseTime,
     Length,
@@ -19,6 +20,7 @@ from labquantities.kinds import (
     Div,
     LengthKind,
     Mul,
+    SurfaceTensionKind,
     TimeKind,
 )
 from labquantities.products import LengthTime, PerSurfaceTension
@@ -83,3 +85,14 @@ assert_type(qnp.sqrt(length_si * length_si), Length[float, SI])
 assert_type(Length.unit_named("angstrom")(2.0), Length[float])
 assert_type(SurfaceTension.kind, str)
 assert_type(LengthTime.kind, str)
+
+raw = np.array([3.25], dtype=np.float32)
+tension = SurfaceTension.from_value(raw, SI)
+assert_type(tension.map_storage(torch.as_tensor), SurfaceTension[torch.Tensor, SI])
+assert_type(tension.apply(np.sort), SurfaceTension[npt.NDArray[np.float32], SI])
+
+
+def convert_base(q: Quantity[SurfaceTensionKind, npt.NDArray[np.float32], SI]) -> None:
+    assert_type(
+        q.map_storage(torch.as_tensor), Quantity[SurfaceTensionKind, torch.Tensor, SI]
+    )

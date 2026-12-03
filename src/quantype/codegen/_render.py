@@ -388,12 +388,17 @@ def literal_exponents(name: str, catalogue: Catalogue) -> list[int]:
     )
 
 
+def map_storage_stub(result: str) -> str:
+    return f"    @override\n    def map_storage[W: float | np.floating[Any] | _Numerical](self, convert: Callable[[V], W], /) -> {result}: ...\n"
+
+
 def quantity_methods(name: str, catalogue: Catalogue, table: Table) -> str:
     text = f"    @classmethod\n    @override\n    def define_unit(cls, name: str, *, reference: Unit[{name}Kind], scale: float = 1.0, offset: float = 0.0, symbol: str | None = None) -> _units._{name}Unit: ...\n"
     text += f"    @classmethod\n    @override\n    def unit_named(cls, name: str, *, units: tuple[Unit[Any], ...] = ()) -> _units._{name}Unit: ...\n"
     text += f"    @classmethod\n    @override\n    def from_value[W, T: UnitSystem](cls, value: W, system: type[T]) -> {name}[W, T]: ...\n"
     text += f"    @classmethod\n    @override\n    def from_magnitude[W](cls, value: W, unit: Unit[{name}Kind]) -> {name}[W, NoSystem]: ...\n"
     text += f"    @override\n    def apply(self, function: Callable[[V], V], /) -> {name}[V, S]: ...\n"
+    text += map_storage_stub(f"{name}[W, S]")
     text += f"    @classmethod\n    @override\n    def reinterpret[W, T: AnySystem](cls, quantity: Quantity[Any, W, T]) -> {name}[W, T]: ...\n"
     # A string holds one number; other inputs may hold arrays.
     text += f"    @overload\n    @classmethod\n    @override\n    def parse(cls, data: str, *, units: tuple[Unit[Any], ...] = ()) -> {name}[float, S]: ...\n"
@@ -611,6 +616,7 @@ def structural_quantity_stub() -> str:
     )
     text += "    @override\n    def item(self) -> Quantity[K, float, S]: ...\n"
     text += "    @override\n    def to_numpy(self) -> Quantity[K, npt.NDArray[np.float64], S]: ...\n"
+    text += map_storage_stub("Quantity[K, W, S]")
     return text
 
 
@@ -719,6 +725,8 @@ def generated_stub(catalogue: Catalogue, package: str) -> str:
     stub = (
         HEADER + OVERLAPS + QUANTITY_OVERRIDES + "# pyright: reportPrivateUsage=false\n"
     )
+    if "Callable" in used:
+        stub += "from collections.abc import Callable\n"
     typing = ("Any", "Literal", "overload", "override")
     if any(name in used for name in typing):
         stub += "from typing import " + ", ".join(n for n in typing if n in used) + "\n"

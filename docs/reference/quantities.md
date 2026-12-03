@@ -165,6 +165,22 @@ systems.
 keeping physical metadata. The caller must ensure unit-invariant meaning and
 preserve the backend; the function receives no physical validation.
 
+### map_storage
+
+`q.map_storage(convert: Callable[[V], W])` calls `convert` once on the stored
+numbers, not on the displayed magnitude. A `Length[V, S]` becomes a
+`Length[W, S]`; the kind, system, storage unit and display unit are unchanged.
+This works even when the quantity has no system or is displayed in an offset
+unit such as °C.
+
+The converter must preserve the physical meaning. It controls copying, dtype,
+device and autograd; Quantype neither promises shared storage nor detaches the
+result. Returning anything other than real floating storage (a Python float,
+NumPy floating scalar, or floating NumPy, JAX or Torch array) raises
+`TypeError`. Use
+[`to_numpy()`](numerical-operations.md#quantity-methods-views-and-storage)
+instead when you specifically need the quantity's float64 NumPy form.
+
 !!! info "Presentation changes are not storage conversions"
 
     `.to(unit)` and `.to(System)` select a

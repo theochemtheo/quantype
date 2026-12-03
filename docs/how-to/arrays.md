@@ -120,22 +120,29 @@ np.testing.assert_array_equal(shifted.magnitude(u.nm), [2.0, 3.0, 1.0])
 
 ## Convert storage or move a Torch tensor
 
-Install `quantype[torch]` for this example. Use a typed constructor at a backend
-conversion boundary; `apply` is for transformations within the existing backend.
+Install `quantype[torch]` for this example. Call `map_storage` to convert a
+quantity's stored numbers without having to know which unit they are in.
 
 <!-- requires: torch -->
 ```python
 import numpy as np
 import torch
 
-from quantype import Length, u
+from quantype import u
 
-source = u.nm(np.array([1.0, 2.0]))
-tensor = Length[torch.Tensor](source.magnitude(u.nm), u.nm, dtype=torch.float64)
-on_cpu = tensor.apply(lambda raw: raw.to("cpu"))
-assert on_cpu.magnitude(u.nm).device.type == "cpu"
-assert on_cpu.dtype == torch.float64
+source = u.nm(np.array([3.25], dtype=np.float32)).to(u.angstrom)
+tensor = source.map_storage(torch.as_tensor)
+assert tensor.dtype == torch.float32
+assert tensor.magnitude(u.nm).tolist() == [3.25]
+assert tensor.unit is u.angstrom and tensor.magnitude().tolist() == [32.5]
 ```
+
+`torch.as_tensor` can share compatible writable NumPy storage on the CPU. For an
+independent copy, use `source.map_storage(torch.tensor)`. The converter's
+restrictions still apply: PyTorch rejects negative strides and warns for
+read-only NumPy arrays (writing through such a tensor is unsafe). Copy the array
+first if needed, e.g.
+`source.map_storage(lambda a: torch.from_numpy(a.copy()))`.
 
 For a GPU already available to your application, use
 `q.apply(lambda raw: raw.to("cuda"))`; no GPU is needed above. To detach use

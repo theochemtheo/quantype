@@ -5,7 +5,7 @@
 # pyright: reportIncompatibleMethodOverride=false
 # pyright: reportPrivateUsage=false
 from collections.abc import Callable
-from typing import overload as _o,override as _v
+from typing import Any,overload as _o,override as _v
 import numpy as np
 import numpy.typing as npt
 from typing_extensions import TypeVar
@@ -168,6 +168,8 @@ class PressureAtomCount(Quantity[Mul[PressureKind,AtomCountKind],V,S]):
  def from_magnitude[W](cls,value:W,unit:Unit[Mul[PressureKind,AtomCountKind]])->_C[W,NoSystem]:...
  @_v
  def apply(self,function:Callable[[V],V],/)->_C[V,S]:...
+ @_v
+ def map_storage[W:float|np.floating[Any]|_Numerical](self,convert:Callable[[V],W],/)->_C[W,S]:...
 class _PressureAtomCountConstant(Constant[Mul[PressureKind,AtomCountKind]]):
  @_v
  def to_system[T:AnySystem](self,system:type[T])->_C[float,T]:...

@@ -104,7 +104,7 @@ _STORAGE_METHODS = frozenset(
 _READ_METHODS = frozenset({"numpy", "tolist", "backward", "block_until_ready"})
 
 
-def _check_raw(value: Any, context: str) -> None:
+def _check_raw(value: Any, context: str, *, allow_int: bool = True) -> None:
     """Raw numbers a quantity can keep as they are: real, and floating if arrays."""
     # Trusted wraps run once per array read, and the general checks cost 0.5 µs.
     kind = type(cast("object", value))
@@ -118,9 +118,12 @@ def _check_raw(value: Any, context: str) -> None:
             f"{context} real numbers or a numerical array; "
             f"received {type(value).__name__}"
         )
-    if not isinstance(value, (int, float)) and not is_floating(value):
+    if isinstance(value, float) or (allow_int and isinstance(value, int)):
+        return
+    dtype = getattr(value, "dtype", None)
+    if dtype is None or not is_floating(value):
         raise TypeError(
-            f"{context} a floating dtype; received {value.dtype}. "
+            f"{context} a floating dtype; received {dtype or kind.__name__}. "
             "Convert first, as in raw.astype(float)"
         )
 
@@ -765,7 +768,7 @@ class Quantity[K, V, S: AnySystem]:
         physical result whatever unit the numbers are in: sorting, slicing,
         reshaping, detaching, or moving to a device, but not ``np.log`` or
         adding a constant. Nothing checks that. It returns numbers of the same
-        backend; to change backend, construct from ``.magnitude(unit)``.
+        backend; to change backend, use ``map_storage``.
         """
         result: Any = function(self._value)
         if isinstance(result, Quantity):
@@ -776,9 +779,19 @@ class Quantity[K, V, S: AnySystem]:
         if before != after and not isinstance(result, type(self._value)):
             raise TypeError(
                 f"apply's function must keep {before} storage; received {after}. "
-                "To change backend, construct from .magnitude(unit)"
+                "To change backend, use map_storage"
             )
         return self._with(result)
+
+    def map_storage[W](self, convert: Callable[[V], W], /) -> Quantity[K, W, S]:
+        """Convert stored numbers without changing the kind, system or units.
+
+        The converter chooses dtype, ownership, device and autograd behavior.
+        It must return equivalent numbers in the storage unit, not the display unit.
+        """
+        raw = convert(self._value)
+        _check_raw(raw, "map_storage's converter must return", allow_int=False)
+        return cast("Quantity[K, W, S]", self._with(raw))
 
     def _scaled(self, raw: Any) -> Self:
         """Scaling keeps the display unit, unless it has an offset (°C).

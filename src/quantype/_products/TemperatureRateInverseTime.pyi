@@ -5,7 +5,7 @@
 # pyright: reportIncompatibleMethodOverride=false
 # pyright: reportPrivateUsage=false
 from collections.abc import Callable
-from typing import overload as _o,override as _v
+from typing import Any,overload as _o,override as _v
 import numpy as np
 import numpy.typing as npt
 from typing_extensions import TypeVar
@@ -200,6 +200,8 @@ class TemperatureRateInverseTime(Quantity[Mul[TemperatureRateKind,InverseTimeKin
  def from_magnitude[W](cls,value:W,unit:Unit[Mul[TemperatureRateKind,InverseTimeKind]])->_C[W,NoSystem]:...
  @_v
  def apply(self,function:Callable[[V],V],/)->_C[V,S]:...
+ @_v
+ def map_storage[W:float|np.floating[Any]|_Numerical](self,convert:Callable[[V],W],/)->_C[W,S]:...
 class _TemperatureRateInverseTimeConstant(Constant[Mul[TemperatureRateKind,InverseTimeKind]]):
  @_v
  def to_system[T:AnySystem](self,system:type[T])->_C[float,T]:...

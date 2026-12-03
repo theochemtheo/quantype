@@ -21,6 +21,7 @@ from quantype.codegen._render import (
     adopting,
     adopting_members,
     binary,
+    map_storage_stub,
     method_overloads,
     numpy_imports,
     overloads,
@@ -139,6 +140,7 @@ def pair_class(pair: Pair, table: Table) -> str:
     text += f"    @classmethod\n    @override\n    def from_value[W, T: UnitSystem](cls, value: W, system: type[T]) -> {name}[W, T]: ...\n"
     text += f"    @classmethod\n    @override\n    def from_magnitude[W](cls, value: W, unit: Unit[{pair.marker}]) -> {name}[W, NoSystem]: ...\n"
     text += f"    @override\n    def apply(self, function: Callable[[V], V], /) -> {name}[V, S]: ...\n"
+    text += map_storage_stub(f"{name}[W, S]")
     return text
 
 
