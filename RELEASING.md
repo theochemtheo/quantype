@@ -28,6 +28,16 @@ environment `pypi`.
 
 ## Versioning
 
-quantype follows [Semantic Versioning](https://semver.org). Before 1.0.0, a
-minor release may make breaking changes; each is recorded in `CHANGELOG.md`.
-Changing the default CODATA edition is a minor release.
+quantype follows [Semantic Versioning](https://semver.org) as
+[ADR-016](docs/decisions/ADR-016-compatibility-policy.md) applies it to inferred
+types, application catalogues, wire formats, CODATA editions, Python versions,
+and type checkers. Before 1.0.0, a minor release may make breaking changes.
+
+A minor release's `CHANGELOG.md` section must name:
+
+- each narrowed inferred type, old and new, with how to update an annotation;
+- whether application catalogues must be regenerated, at the top of the
+  section;
+- each built-in kind, unit, and relation added, since one can collide with an
+  application catalogue's definition;
+- each raised checker floor and each Python version no longer supported.

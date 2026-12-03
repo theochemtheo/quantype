@@ -1,6 +1,8 @@
 """Run type checkers on the project, the negative fixture, and a generated consumer.
 
-Usage: typecheck.py [CHECKER ...], with CHECKER from CHECKERS; default all.
+Usage: typecheck.py [--contract] [CHECKER ...], with CHECKER from CHECKERS;
+default all. --contract checks the positive typing tests instead of the whole
+project: what a user's checker sees, without quantype's own source.
 """
 
 from __future__ import annotations
@@ -10,12 +12,14 @@ import re
 import subprocess
 import sys
 import tomllib
+from importlib.metadata import version
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CACHE = ROOT / ".mypy_cache"
 CONFIG = ROOT / "pyproject.toml"
 INVALID = ROOT / "tests/typing/negative/invalid.py"
+POSITIVE = ROOT / "tests/typing/positive"
 CONSUMER = "tests/typing/test_generated_consumer.py::test_generated_consumer"
 # mypy 2.4 switches to the native parser whenever it runs parallel workers, so
 # the standard parser runs without them. The project and the invalid fixture
@@ -39,24 +43,38 @@ def _mypy(checker: str, *paths: Path) -> list[str]:
         str(CONFIG),
         *PARSERS[checker],
         "--cache-dir",
-        str(CACHE / checker.removeprefix("mypy-")),
+        # A cache per version keeps a floor run from evicting the locked one.
+        str(CACHE / f"{checker.removeprefix('mypy-')}-{version('mypy')}"),
         *map(str, paths),
     ]
 
 
-def _project(checker: str) -> bool:
+def _check(checker: str, *paths: Path) -> bool:
+    """Check paths, or with none, the files the checker's configuration names."""
     if checker in PARSERS:
-        files = tomllib.loads(CONFIG.read_text())["tool"]["mypy"]["files"]
-        command = _mypy(checker, *(ROOT / path for path in files))
+        if not paths:
+            files = tomllib.loads(CONFIG.read_text())["tool"]["mypy"]["files"]
+            paths = tuple(ROOT / path for path in files)
+        command = _mypy(checker, *paths)
         result = subprocess.run(command, cwd=CACHE, check=False)  # noqa: S603
     elif checker == "pyright":
         # Checking all ~1,800 generated stub modules needs more than Node's
         # default heap.
         env = os.environ | {"NODE_OPTIONS": "--max-old-space-size=12288"}
-        result = subprocess.run(["pyright"], cwd=ROOT, env=env, check=False)  # noqa: S607
+        command = ["pyright", *map(str, paths)]
+        result = subprocess.run(command, cwd=ROOT, env=env, check=False)  # noqa: S603
     else:
-        result = subprocess.run([checker, "check"], cwd=ROOT, check=False)  # noqa: S603
+        command = [checker, "check", *map(str, paths)]
+        result = subprocess.run(command, cwd=ROOT, check=False)  # noqa: S603
     return result.returncode == 0
+
+
+def _project(checker: str) -> bool:
+    return _check(checker)
+
+
+def _positive(checker: str) -> bool:
+    return _check(checker, POSITIVE)
 
 
 def _invalid_command(checker: str) -> list[str]:
@@ -103,6 +121,8 @@ def _consumers(checkers: tuple[str, ...]) -> bool:
 
 
 def main(arguments: list[str]) -> int:
+    contract = "--contract" in arguments
+    arguments = [argument for argument in arguments if argument != "--contract"]
     unknown = sorted(set(arguments) - set(CHECKERS))
     if unknown:
         print(f"Unknown checkers {unknown}; choose from {', '.join(CHECKERS)}")
@@ -110,7 +130,7 @@ def main(arguments: list[str]) -> int:
     checkers = tuple(arguments) or CHECKERS
     failed = []
     for checker in checkers:
-        for step in (_project, _invalid):
+        for step in (_positive if contract else _project, _invalid):
             label = f"{checker} {step.__name__.lstrip('_')}"
             print(f"==> {label}", flush=True)
             if not step(checker):

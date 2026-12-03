@@ -65,9 +65,9 @@ dev = [
 # Split out of `dev` so free-threaded CI can run the generated-catalogue checks
 # without `docs`, whose zensical has no free-threaded wheel.
 checkers = [
-  "mypy>=2.3.1",
-  "pyrefly>=1.3.2",
-  "pyright>=1.1.414",
+  "mypy>=2.2.0",
+  "pyrefly>=1.1.0",
+  "pyright>=1.1.408",
   "ty>=1.0.0",
 ]
 docs = ["zensical>=0.1.1"]
@@ -194,6 +194,7 @@ flake8-tidy-imports = { "ban-relative-imports" = "all" }
 "scripts/docs.py" = ["INP001", "T201"]
 "scripts/docs_metadata.py" = ["INP001"]
 "scripts/check_site.py" = ["INP001", "T201"]
+"scripts/checker_floors.py" = ["INP001", "T201"]
 "scripts/typecheck.py" = ["INP001", "T201"]
 # Numerical dispatch is deliberately dynamic and backend imports stay lazy.
 "src/quantype/core.py" = ["ANN401", "PLC0415", "SLF001"]

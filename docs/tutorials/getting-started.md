@@ -127,10 +127,8 @@ use another supported checker, install that tool instead of `ty` and run one of:
 | [Pyright](https://microsoft.github.io/pyright/#/installation) | `uv run pyright calculation.py` |
 | [Pyrefly](https://pyrefly.org/en/docs/installation/) | `uv run pyrefly check calculation.py` |
 
-The development dependencies in
-[`pyproject.toml`](https://github.com/theochemtheo/quantype/blob/main/pyproject.toml)
-list the oldest checker versions tested by Quantype's four-checker conformance
-suite. Use a current version rather than relying on an older bundled checker.
+[Supported checkers](../reference/systems.md#supported-checkers) lists the
+oldest version of each that Quantype tests. An editor may bundle an older one.
 
 ## Next steps
 

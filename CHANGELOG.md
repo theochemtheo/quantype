@@ -6,6 +6,24 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- A compatibility policy for 1.0 and later, in
+  [ADR-016](https://github.com/theochemtheo/quantype/blob/main/docs/decisions/ADR-016-compatibility-policy.md).
+  A minor release may narrow an inferred type, require regenerating application
+  catalogues, add built-in kinds, units, and relations, raise a checker floor,
+  or stop supporting a Python version outside the SPEC 0 window, and its
+  changelog names each. Changing the default CODATA edition is a major release.
+  Every 1.x release reads the JSON and NPZ data earlier 1.x releases wrote.
+  ([#39](https://github.com/theochemtheo/quantype/pull/39))
+
+### Changed
+
+- The oldest supported type checkers are mypy 2.2.0, Pyright 1.1.408, Pyrefly
+  1.1.0, and ty 1.0.0. CI now tests each at that version as well as at the
+  newest; it used to test only the newest.
+  ([#39](https://github.com/theochemtheo/quantype/pull/39))
+
 ## [0.6.0] - 2026-12-01
 
 ### Added
