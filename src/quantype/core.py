@@ -838,10 +838,8 @@ class Quantity[K, V, S: AnySystem]:
         if (
             aligned is not right._value
             and (numpy := sys.modules.get("numpy")) is not None
-            and type(aligned)
-            is type(lhs)
-            is type(right._value)
-            is getattr(numpy, "ndarray", None)
+            and hasattr(numpy, "ndarray")
+            and type(aligned) is type(lhs) is type(right._value) is numpy.ndarray
             and aligned.ndim > 0
             and aligned.shape == lhs.shape
             and aligned.dtype == lhs.dtype
