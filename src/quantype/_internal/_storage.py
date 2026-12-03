@@ -378,17 +378,25 @@ def _affine(raw: Any, scale: float, offset: float, limit: Any, *, inverse: bool)
     return raw
 
 
+def scale_ratio(source: float, target: float) -> tuple[float, bool]:
+    """Return a factor of at least one and whether to divide by it."""
+    # NumPy scalar arithmetic can narrow even a Python float to float16.
+    source, target = float(source), float(target)
+    if source == target:
+        return 1.0, False
+    if source > target:
+        return source / target, False
+    return target / source, True
+
+
 def rescale(value: Any, source: float, target: float) -> Any:
     """Numbers in a unit of scale ``source`` as numbers in one of scale ``target``.
 
     The factor is a ratio of at least 1, multiplied or divided by, so an exact
     ratio such as 10 stays exact both ways: 0.7 nm is 7.0 Å, not 6.999999999999999.
     """
-    if source == target:
-        return value
-    if source > target:
-        return unit_conversion(value, source / target, 0.0)
-    return unit_conversion(value, target / source, 0.0, inverse=True)
+    factor, inverse = scale_ratio(source, target)
+    return unit_conversion(value, factor, 0.0, inverse=inverse)
 
 
 def _jax_affine(value: Any, scale: float, offset: float, *, inverse: bool) -> Any:

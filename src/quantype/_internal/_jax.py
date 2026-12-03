@@ -31,6 +31,7 @@ import numpy as np
 from quantype import _generated
 from quantype._internal import _products
 from quantype._internal._semantics import Semantic, product
+from quantype._internal._storage import scale_ratio
 from quantype._internal._systems import AnySystem, coherence
 from quantype.core import Quantity, _rescaled, _wrap
 
@@ -139,6 +140,15 @@ def _register_pytrees() -> None:
 _register_pytrees()
 
 
+def _conversion_changes_dtype(raw: jax.Array) -> bool:
+    converted = (
+        jnp.result_type(float)
+        if raw.weak_type
+        else jax.dtypes.canonicalize_dtype(raw.dtype)
+    )
+    return raw.dtype != converted
+
+
 def _stored_jax_quantity(value: object) -> TypeGuard[_Quantity]:
     # Other leaves use their usual JAX flattening, including host values
     # (rescale before transferring) and bound quantities (already raw).
@@ -147,6 +157,11 @@ def _stored_jax_quantity(value: object) -> TypeGuard[_Quantity]:
         and value._storage is not None
         and isinstance(value._value, jax.Array)
         and jnp.issubdtype(value._value.dtype, jnp.floating)
+        # Across x64 settings identity can have a different dtype from both
+        # arithmetic branches. Ordinary identity flattening already donates raw.
+        and not (
+            float(value._storage.scale) == 1 and _conversion_changes_dtype(value._value)
+        )
     )
 
 
@@ -161,15 +176,14 @@ def _pack_donations(
         if _is_quantity(leaf):
             storage = leaf._storage
             assert storage is not None  # noqa: S101 -- selected by is_leaf
-            scale = float(storage.scale)
+            factor, inverse = scale_ratio(storage.scale, 1.0)
             fields.append((i, leaf._semantic))
-            factor = scale if scale >= 1 else 1 / scale
             if factor > maximum:
                 raise ValueError(
                     "Unit conversion factors exceed available working precision"
                 )
             # 0: identity, 1: multiply, 2: divide.
-            scales.append((factor, 0 if scale == 1 else 1 if scale > 1 else 2))
+            scales.append((factor, 0 if factor == 1 else 2 if inverse else 1))
             leaves[i] = leaf._value
     return leaves, scales, (tree, tuple(fields))
 
@@ -177,6 +191,11 @@ def _pack_donations(
 def _align(raw: jax.Array, factor: float, direction: int) -> jax.Array:
     # Match the ordinary conversion: leave identity values untouched (even
     # subnormals); otherwise work in JAX's available precision, then cast back.
+    if _conversion_changes_dtype(raw):
+        # Identity uses ordinary flattening; multiply and divide still share a trace.
+        return _jax.lax.switch(
+            direction - 1, (lambda: raw * factor, lambda: raw / factor)
+        )
     dtype = jnp.result_type(float)
     if raw.weak_type or raw.dtype == dtype:
         # A cast to the same explicit dtype would strengthen a weak scalar.

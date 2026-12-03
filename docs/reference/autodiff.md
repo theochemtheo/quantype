@@ -106,14 +106,16 @@ The opt-in wrapper is a callable, not the native JAX staging interface
 
 For a selected `NoSystem` quantity backed by a real floating JAX array, the
 adapter passes the **stored array** to JAX and converts it to reference units
-inside the compiled kernel. The scale and multiply/divide direction are dynamic:
-for the same JAX dtype, shape and weak-type signature, changing only the storage
-or display unit does not require another trace. A nonidentity conversion works
-in float64 with x64 enabled, otherwise float32, then restores the storage dtype.
-A weakly typed scalar stays weak. Factors outside working precision raise
-`ValueError`. With JIT disabled, the original function runs directly and no
-storage is donated. During compilation, the model sees the same kind, system
-and units as in ordinary `jax.jit`. Bound
+inside the compiled kernel. Changing storage or display units shares a trace
+when the stored and reference-unit arrays have the same respective JAX
+signatures (shape, dtype and weak type). A nonidentity conversion works in
+float64 with x64 enabled, otherwise float32, then restores the storage dtype
+for strongly typed arrays when available. As in ordinary JIT, changing x64
+settings after creating an array can give a converted value a different dtype
+from an unconverted one. A weakly typed scalar stays weak. Factors outside
+working precision raise `ValueError`. With JIT disabled, the original function
+runs directly and no storage is donated. During compilation, the model sees
+the same kind, system and units as in ordinary `jax.jit`. Bound
 quantities already use system values. Plain arrays and other JAX-compatible
 leaves flatten normally; host arrays have no original device buffer to donate.
 The empty default leaves ordinary `ujax.jit` behavior unchanged.

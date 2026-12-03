@@ -114,6 +114,50 @@ def test_donation_uses_working_precision_then_restores_dtype(*, x64: bool) -> No
         np.testing.assert_array_equal(kernel(q).magnitude(), expected)
 
 
+@pytest.mark.parametrize("created_x64", [False, True])
+@pytest.mark.parametrize("weak", [False, True])
+def test_donation_across_x64_settings(*, created_x64: bool, weak: bool) -> None:
+    traces: list[None] = []
+
+    def counted(x: Length[jax.Array]) -> Length[jax.Array]:
+        traces.append(None)
+        return x
+
+    ordinary = ujax.jit(_identity)
+    donating = ujax.jit(counted, donate_argnums=0)
+    dtype = np.float64 if created_x64 else np.float32
+    values = 1.25 if weak else np.array(1.25, dtype=dtype)
+    signatures = set[tuple[np.dtype[Any], bool]]()
+    with jax.enable_x64(not created_x64):
+        for unit in (u.angstrom, u.nm, u.bohr):
+            with jax.enable_x64(created_x64):
+                control = Length.from_magnitude(_fresh(values), unit)
+                donated = Length.from_magnitude(_fresh(values), unit)
+            expected = ordinary(control).magnitude()
+            result = donating(donated).magnitude()
+            assert result.dtype == expected.dtype
+            assert result.weak_type == expected.weak_type == weak
+            np.testing.assert_array_equal(result, expected)
+            signatures.add((expected.dtype, expected.weak_type))
+    assert len(traces) == len(signatures)
+
+
+def test_low_precision_unit_scale_converts_in_working_precision() -> None:
+    unit = Unit[LengthKind](
+        "lab:scaled", "Length", scale=cast("float", np.float16(0.75))
+    )
+    with jax.enable_x64(new_val=True):
+        values = np.array([1.0, 4.0], np.float64)
+        control = Length.from_magnitude(_fresh(values), unit)
+        donated = Length.from_magnitude(_fresh(values), unit)
+        expected = ujax.jit(_identity)(control).magnitude()
+        result = ujax.jit(_identity, donate_argnums=0)(donated).magnitude()
+        assert result.dtype == expected.dtype == np.float64
+        assert not result.weak_type
+        np.testing.assert_array_equal(expected, [0.75, 3.0])
+        np.testing.assert_array_equal(result, expected)
+
+
 def test_identity_does_not_flush_subnormals_or_strengthen_weak_types() -> None:
     kernel = ujax.jit(_identity, donate_argnums=0)
     bits = np.array([0, 0x80000000, 1, 0x80000001], dtype=np.uint32)
