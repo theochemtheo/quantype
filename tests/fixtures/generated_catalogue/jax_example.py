@@ -18,6 +18,13 @@ def test_jit_gradient() -> None:
     np.testing.assert_array_equal(gradient.magnitude(), [2, 4])
 
 
+def test_donating_structural_quantity() -> None:
+    q = Length[jax.Array]([2, 3], u.nm) * (3 * u.fs)
+    doubled = ujax.jit(lambda value: value + value, donate_argnums=0)(q)
+    assert type(doubled) is type(q)
+    np.testing.assert_array_equal(doubled.magnitude(), [120, 180])
+
+
 def test_structural_transforms() -> None:
     q = Length[jax.Array]([2, 3], u.angstrom) * (3 * u.fs)
     leaves, _ = jax.tree_util.tree_flatten(q)

@@ -2,6 +2,7 @@
 
 from typing import assert_type
 
+import jax
 import labquantities.numpy as qnp
 import numpy as np
 import numpy.typing as npt
@@ -14,6 +15,7 @@ from labquantities import (
     SurfaceTension,
     Temperature,
     u,
+    ujax,
 )
 from labquantities.kinds import (
     DimensionlessKind,
@@ -119,3 +121,11 @@ def convert_base(q: Quantity[SurfaceTensionKind, npt.NDArray[np.float32], SI]) -
         q.to_numpy().map_storage(normalize),
         Quantity[SurfaceTensionKind, float | Array, SI],
     )
+
+
+def double(x: Length[jax.Array]) -> Length[jax.Array]:
+    return x * 2
+
+
+def compiled(x: Length[jax.Array]) -> None:
+    assert_type(ujax.jit(double, donate_argnums=(0,))(x), Length[jax.Array])

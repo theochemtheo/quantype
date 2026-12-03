@@ -1053,7 +1053,7 @@ def adapter_outputs(catalogue: Catalogue, package: str) -> dict[str, str]:
             text += overloads(jax_signatures(catalogue, "grad"), indent="")
             text += overloads(jax_signatures(catalogue, "value_and_grad"), indent="")
             text += overloads(hessian_signatures(catalogue), indent="")
-            text += "def jit[**P, T](fun: Callable[P, T]) -> Callable[P, T]: ...\n"
+            text += "def jit[**P, T](fun: Callable[P, T], *, donate_argnums: int | tuple[int, ...] = ()) -> Callable[P, T]: ...\n"
             text += "def vmap[**P, T](fun: Callable[P, T], in_axes: int | None = 0, out_axes: int = 0) -> Callable[P, T]: ...\n"
         else:
             text += "__all__ = ['grad']\n"

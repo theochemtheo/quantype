@@ -21,9 +21,12 @@ and displayed in the reference units.
 
 import math
 from collections.abc import Callable, Sequence
+from functools import wraps
 from typing import Any, Protocol, TypeGuard, cast
 
 import jax
+import jax.numpy as jnp
+import numpy as np
 
 from quantype import _generated
 from quantype._internal import _products
@@ -36,6 +39,12 @@ type _Quantity = Quantity[Any, Any, Any]
 type _Metadata = tuple[Semantic, type[AnySystem]]
 type _RawFunction = Callable[..., tuple[Any, _Quantity]]
 type _Argnums = int | tuple[int, ...]
+type _StoredTree = tuple[_TreeDef, tuple[tuple[int, Semantic], ...]]
+type _Scales = list[tuple[float, int]]
+
+
+class _TreeDef(Protocol):
+    def unflatten(self, leaves: list[Any]) -> tuple[Any, ...]: ...
 
 
 class _TreeUtil(Protocol):
@@ -46,11 +55,26 @@ class _TreeUtil(Protocol):
         unflatten_func: Callable[[_Metadata, tuple[Any]], _Quantity],
     ) -> None: ...
 
+    def tree_flatten(
+        self, tree: object, *, is_leaf: Callable[[object], bool]
+    ) -> tuple[list[Any], _TreeDef]: ...
+
+
+class _Lax(Protocol):
+    def switch[T](self, index: int, branches: Sequence[Callable[[], T]]) -> T: ...
+
 
 class _Jax(Protocol):
     tree_util: _TreeUtil
+    lax: _Lax
 
-    def jit[**P, T](self, fun: Callable[P, T]) -> Callable[P, T]: ...
+    def jit[**P, T](
+        self,
+        fun: Callable[P, T],
+        *,
+        donate_argnums: _Argnums = (),
+        static_argnums: _Argnums = (),
+    ) -> Callable[P, T]: ...
 
     def vmap[**P, T](
         self, fun: Callable[P, T], in_axes: int | None = 0, out_axes: int = 0
@@ -70,7 +94,7 @@ class _Jax(Protocol):
 
 
 # JAX's upstream annotations leave transformation results and tree definitions
-# unknown. Describe only the has_aux transformations used at this boundary.
+# unknown. Describe only the operations used at this boundary.
 _jax = cast("_Jax", jax)
 
 
@@ -115,9 +139,106 @@ def _register_pytrees() -> None:
 _register_pytrees()
 
 
-def jit[**P, T](fun: Callable[P, T]) -> Callable[P, T]:
-    """JIT-compile a function operating on registered quantities."""
-    return _jax.jit(fun)
+def _stored_jax_quantity(value: object) -> TypeGuard[_Quantity]:
+    # Other leaves use their usual JAX flattening, including host values
+    # (rescale before transferring) and bound quantities (already raw).
+    return (
+        _is_quantity(value)
+        and value._storage is not None
+        and isinstance(value._value, jax.Array)
+        and jnp.issubdtype(value._value.dtype, jnp.floating)
+        # A weakly typed scalar in reference units stays weak; converting
+        # its storage strengthens it. Don't merge those JAX signatures.
+        and not (value._value.weak_type and value._storage.scale == 1)
+    )
+
+
+def _pack_donations(
+    arguments: tuple[object, ...],
+) -> tuple[list[Any], _Scales, _StoredTree]:
+    leaves, tree = _jax.tree_util.tree_flatten(arguments, is_leaf=_stored_jax_quantity)
+    fields: list[tuple[int, Semantic]] = []
+    scales: _Scales = []
+    maximum = float(np.finfo(np.float64 if jax.config.x64_enabled else np.float32).max)
+    for i, leaf in enumerate(leaves):
+        if _is_quantity(leaf):
+            storage = leaf._storage
+            assert storage is not None  # noqa: S101 -- selected by is_leaf
+            scale = storage.scale
+            fields.append((i, leaf._semantic))
+            factor = scale if scale >= 1 else 1 / scale
+            if factor > maximum:
+                raise ValueError(
+                    "Unit conversion factors exceed available working precision"
+                )
+            # 0: identity, 1: multiply, 2: divide.
+            scales.append((factor, 0 if scale == 1 else 1 if scale > 1 else 2))
+            leaves[i] = leaf._value
+    return leaves, scales, (tree, tuple(fields))
+
+
+def _align(raw: jax.Array, factor: float, direction: int) -> jax.Array:
+    # Match the ordinary conversion: leave identity values untouched (even
+    # subnormals); otherwise work in JAX's available precision, then cast back.
+    dtype = jnp.result_type(float)
+    return _jax.lax.switch(
+        direction,
+        (
+            # Identity is only selected for strongly typed inputs. Give all
+            # branches the converted (strong) signature even for a weak raw.
+            lambda: raw.astype(raw.dtype),
+            lambda: (raw.astype(dtype) * factor).astype(raw.dtype),
+            lambda: (raw.astype(dtype) / factor).astype(raw.dtype),
+        ),
+    )
+
+
+def jit[**P, T](
+    fun: Callable[P, T], *, donate_argnums: int | tuple[int, ...] = ()
+) -> Callable[P, T]:
+    """Compile a quantity kernel, optionally donating positional argument trees.
+
+    For selected NoSystem JAX floating arrays, convert to reference units
+    inside the trace so the original storage is eligible for donation.
+    """
+    positions = _positions(donate_argnums)
+    if not positions:
+        return _jax.jit(fun)
+    if min(positions) < 0 or len(set(positions)) != len(positions):
+        raise ValueError("donate_argnums must name distinct nonnegative positions")
+    last = max(positions)
+    model: Callable[..., T] = fun
+
+    def invoke(
+        donated: list[Any],
+        scales: _Scales,
+        spec: _StoredTree,
+        args: list[Any],
+        kwargs: dict[str, Any],
+    ) -> T:
+        tree, fields = spec
+        for (i, kind), (factor, direction) in zip(fields, scales, strict=True):
+            donated[i] = _wrap(kind, _align(donated[i], factor, direction), None)
+        restored = tree.unflatten(donated)
+        for position, argument in zip(positions, restored, strict=True):
+            args[position] = argument
+        return model(*args, **kwargs)
+
+    # Only the stored leaves can be donated. The conversion operands are
+    # dynamic for trace sharing, but never arguments of the user's model.
+    compiled = _jax.jit(invoke, donate_argnums=0, static_argnums=2)
+
+    @wraps(fun)
+    def donating(*args: P.args, **kwargs: P.kwargs) -> T:
+        if last >= len(args):
+            raise ValueError(f"Donated argument {last} must be supplied positionally")
+        raw, scales, spec = _pack_donations(tuple(args[i] for i in positions))
+        rest: list[Any] = list(args)
+        for position in positions:
+            rest[position] = None
+        return compiled(raw, scales, spec, rest, kwargs)
+
+    return donating
 
 
 def vmap[**P, T](

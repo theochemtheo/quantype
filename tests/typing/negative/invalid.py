@@ -17,6 +17,7 @@ from quantype import (
     Quantity,
     Temperature,
     Time,
+    ujax,
 )
 from quantype import units as u
 from quantype.catalogue import require_generated_format
@@ -46,6 +47,7 @@ def per_atom_only(value: EnergyPerAtom[float]) -> None:
 
 
 energy_only(1.0 * u.angstrom)  # error
+ujax.jit(energy_only, donate_argnums=0)(1.0 * u.angstrom)  # error
 bad_addition = (1.0 * u.eV) + (1.0 * u.angstrom)  # error
 bad_conversion = (1.0 * u.angstrom).to(u.eV)  # error
 pressure_only((1.0 * u.eV) / ((1.0 * u.angstrom) ** 3))  # error
