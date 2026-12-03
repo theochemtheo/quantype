@@ -165,6 +165,17 @@ def scale_identity(unit: Unit[Any]) -> Fraction | float | None:
 
 
 _MAX_IDENTITY_POWER = 16
+_MAX_IDENTITY_BITS = 4096
+
+
+def _times_power(left: Fraction, base: Fraction, power: int) -> Fraction | None:
+    # Aliasing a composed unit can make it a leaf again. Bound both integers
+    # before raising or multiplying, not just the exponent at this level.
+    left_bits = max(left.numerator.bit_length(), left.denominator.bit_length())
+    base_bits = max(base.numerator.bit_length(), base.denominator.bit_length())
+    if left_bits + abs(power) * base_bits > _MAX_IDENTITY_BITS:
+        return None
+    return left * base**power
 
 
 def product_identity(factors: Iterable[tuple[Unit[Any], float]]) -> Fraction | None:
@@ -180,7 +191,10 @@ def product_identity(factors: Iterable[tuple[Unit[Any], float]]) -> Fraction | N
             or not float(exponent).is_integer()
         ):
             return None
-        result *= Fraction(identity) ** int(exponent)
+        bounded = _times_power(result, Fraction(identity), int(exponent))
+        if bounded is None:
+            return None
+        result = bounded
     return result
 
 
@@ -209,7 +223,11 @@ def relative_unit[K](
         symbol,
     )
     base = scale_identity(reference)
-    identity = None if base is None else Fraction(base) * Fraction(float(scale))
+    identity = (
+        None
+        if base is None
+        else _times_power(Fraction(base), Fraction(float(scale)), 1)
+    )
     # define_unit's numeric scale is a product of binary64 values. Do not
     # claim an identity if that product and the rounded definition disagree.
     if identity is not None and float(identity) != unit.scale:

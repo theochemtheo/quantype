@@ -53,11 +53,14 @@ class ComposedUnit(Unit[Any]):
 
     def __init__(self, kind: Semantic, factors: Factors) -> None:
         identity = product_identity(factors)
-        scale = (
-            float(identity)
-            if identity is not None
-            else math.prod(unit.scale**exponent for unit, exponent in factors)
-        )
+        try:
+            scale = (
+                float(identity)
+                if identity is not None
+                else math.prod(unit.scale**exponent for unit, exponent in factors)
+            )
+        except OverflowError as exc:
+            raise ValueError("Composed unit scale must be finite") from exc
         name = _composed(factors, lambda unit: unit.name)
         symbol = _composed(factors, lambda unit: unit.symbol)
         if isinstance(kind, Kind) and len(factors) == 1 and factors[0][1] == 1:

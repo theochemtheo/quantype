@@ -12,6 +12,8 @@ from numpy.typing import NDArray
 from pydantic import BaseModel, TypeAdapter, ValidationError
 
 from quantype import (
+    Angle,
+    Area,
     Dimensionless,
     Energy,
     Force,
@@ -26,7 +28,7 @@ from quantype import (
 )
 from quantype._internal._lookup import resolve_unit
 from quantype._internal._registry import unit_specs
-from quantype._internal._unit import get_unit
+from quantype._internal._unit import get_unit, scale_identity
 from quantype.serialization import parse_quantity, to_dict
 from quantype.systems import UnitSystem
 
@@ -71,6 +73,25 @@ def test_products_are_written_in_the_unit_they_show() -> None:
     assert energy.unit.symbol == "Da·nm^2/ps^2"
     with pytest.raises(ValueError, match="'eV·nm' is not a unit of Force"):
         Force.parse("1 eV·nm")
+
+
+def test_composed_scale_overflow_is_a_validation_error() -> None:
+    first = Length.define_unit("lab:long1", reference=u.m, scale=1e200)
+    second = Length.define_unit("lab:long2", reference=u.m, scale=1e200)
+    payload = {"kind": "Area", "unit": "lab:long1·lab:long2", "magnitude": 1.0}
+    with pytest.raises(ValidationError, match="scale must be finite"):
+        TypeAdapter(Area[float]).validate_python(
+            payload, context={"units": (first, second)}
+        )
+
+
+def test_aliasing_powers_keeps_numeric_scale_without_unbounded_exact_integers() -> None:
+    leaf = Angle.define_unit("lab:leaf", reference=u.rad, scale=1 + math.ulp(1.0))
+    for i in range(3):
+        raised = Angle.unit_named(f"{leaf.name}^16", units=(leaf,))
+        leaf = Angle.define_unit(f"lab:alias{i}", reference=raised)
+    assert leaf.scale == pytest.approx((1 + math.ulp(1.0)) ** 4096, rel=1e-15)
+    assert scale_identity(leaf) is None
 
 
 def test_products_parse_back_from_units_with_spaces_and_reciprocals() -> None:
