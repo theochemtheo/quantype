@@ -38,6 +38,9 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Binding a float64 NumPy array to a system no longer allocates a second array
   to check its numerical range.
   ([#45](https://github.com/theochemtheo/quantype/pull/45))
+- Mixed-unit addition and subtraction of matching NumPy arrays no longer need
+  a separate result buffer in addition to the converted right operand.
+  ([#48](https://github.com/theochemtheo/quantype/pull/48))
 
 ### Fixed
 
