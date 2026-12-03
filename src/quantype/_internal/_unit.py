@@ -230,8 +230,12 @@ def relative_unit[K](
     )
     # define_unit's numeric scale is a product of binary64 values. Do not
     # claim an identity if that product and the rounded definition disagree.
-    if identity is not None and float(identity) != unit.scale:
-        identity = None
+    if identity is not None:
+        try:
+            if float(identity) != unit.scale:
+                identity = None
+        except OverflowError:
+            identity = None
     object.__setattr__(unit, "_scale_identity", identity)
     return unit
 

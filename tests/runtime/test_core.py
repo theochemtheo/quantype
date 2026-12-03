@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import sys
 from typing import TYPE_CHECKING, Any, cast
 
 # Runtime boundary tests deliberately inspect the internal algebra.
@@ -28,7 +29,7 @@ from quantype import (
 from quantype import units as u
 from quantype._internal._registry import POWERS, QUANTITIES, RELATIONS, UNITS
 from quantype._internal._semantics import KINDS, Kind, dimensionless_kind, named_kind
-from quantype._internal._unit import get_unit
+from quantype._internal._unit import get_unit, scale_identity
 from quantype.core import _wrap
 from quantype.systems import SI, Atomistic, NoSystem
 from quantype.testing import assert_allclose
@@ -238,6 +239,14 @@ def test_registry_is_dimensionally_consistent() -> None:
         assert UNITS[spec.canonical_unit].kind == kind
         assert UNITS[spec.canonical_unit].scale == 1
         assert UNITS[spec.canonical_unit].offset == 0
+
+
+def test_finite_relative_scale_survives_exact_identity_overflow() -> None:
+    above = Length.define_unit("lab:above", reference=u.angstrom, scale=1 + 2**-52)
+    rounded = Length.define_unit("lab:rounded", reference=above, scale=1 - 2**-53)
+    large = Length.define_unit("lab:large", reference=rounded, scale=sys.float_info.max)
+    assert large(1.0).magnitude(u.angstrom) == sys.float_info.max
+    assert scale_identity(large) is None
 
 
 def test_misused_constructors_and_classes_explain_themselves() -> None:
