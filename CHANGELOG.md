@@ -35,6 +35,9 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `quantype.core` no longer exports `get_unit`, `result_kind`, or `dimensions`:
   use `Kind.unit_named` or `u` for units, and a quantity's `dimensions`.
   ([#44](https://github.com/theochemtheo/quantype/pull/44))
+- Binding a float64 NumPy array to a system no longer allocates a second array
+  to check its numerical range.
+  ([#45](https://github.com/theochemtheo/quantype/pull/45))
 
 ### Fixed
 
