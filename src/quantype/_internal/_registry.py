@@ -167,10 +167,13 @@ def _unit_specs(values: Codata) -> MappingProxyType[str, UnitSpec]:
     )
 
 
-def definitions(values: Codata) -> dict[str, _Definition]:
+@cache
+def definitions(values: Codata) -> MappingProxyType[str, _Definition]:
     """Unit definitions before rounding, from one edition's values."""
     c = _Constants(_ExactCodata(values))
-    return {**_common_units(c), **_system_units(c), **_electromechanical_units(c)}
+    return MappingProxyType(
+        {**_common_units(c), **_system_units(c), **_electromechanical_units(c)}
+    )
 
 
 def _common_units(c: _Constants) -> dict[str, _Definition]:

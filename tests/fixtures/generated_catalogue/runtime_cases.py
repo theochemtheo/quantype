@@ -8,8 +8,11 @@ from multiprocessing import get_context
 import labquantities.numpy as qnp
 import pytest
 from labquantities import (
+    Area,
+    Force,
     InverseTime,
     Length,
+    Mass,
     Pressure,
     Quantity,
     SurfaceTension,
@@ -20,7 +23,7 @@ from labquantities.products import LengthTime
 
 from quantype import Length as OriginalLength
 from quantype import u as original_units
-from quantype.systems import SI, Atomistic, NoSystem
+from quantype.systems import ASE, SI, Atomistic, NoSystem
 from quantype.typing import QuantityType, quantity_type
 
 
@@ -115,6 +118,18 @@ def test_quantity_annotations() -> None:
 def test_portable_unit_factors() -> None:
     assert u.lab_sqrt2(2).magnitude(u.angstrom) == 2 * 2**0.5
     assert u.lab_point(1).magnitude(u.kelvin) == 2.5
+    # Even when two binary64 scales multiply to a rounded 1.0, their
+    # definitions need not cancel. The application catalogue keeps its factors.
+    reciprocal = Length.define_unit(
+        "lab:reciprocal", reference=u.angstrom, scale=1 / u.lab_sqrt2.scale
+    )
+    area = u.lab_sqrt2(1.0) * reciprocal(1.0)
+    assert area.unit is not u.angstrom_squared
+    assert Area.parse(area.to_dict(), units=(reciprocal,)).unit == area.unit
+    assert (u.joule(1.0) / u.meter(1.0)).unit is u.newton
+    force = u.eV(1.0) / u.lab_sqrt2(1.0)
+    assert Force.parse(force.to_dict()).unit == force.unit
+    assert ASE.unit_for(Mass) is u.dalton
 
 
 def test_unit_lookup() -> None:

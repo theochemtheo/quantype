@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
+from quantype._internal._registry import unit_specs
 from quantype._internal._semantics import (
     CATALOGUE_KINDS,
     CATALOGUES,
@@ -13,7 +14,13 @@ from quantype._internal._semantics import (
     TEMPERATURE_DIFFERENCES,
     Kind,
 )
-from quantype._internal._unit import _CATALOGUE_UNITS, _UNIT_LOOKUPS, Unit
+from quantype._internal._unit import (
+    _CATALOGUE_UNITS,
+    _UNIT_LOOKUPS,
+    Unit,
+    get_unit,
+    scale_identity,
+)
 
 if TYPE_CHECKING:
     from quantype.catalogue import Catalogue
@@ -45,9 +52,16 @@ class RuntimeCatalogue:
         by_kind: dict[Kind, list[Unit[Any]]] = {
             kind: [] for kind in self.kinds.values()
         }
+        builtin = unit_specs()
         for name, spec in catalogue.units.items():
             kind = self.kinds[spec.kind]
             unit: Unit[Any] = Unit(name, kind, spec.scale, spec.offset, spec.symbol)
+            if builtin.get(name) is spec:
+                # Generated packages reference the edition's actual UnitSpec
+                # for inherited definitions, not an independently rounded copy.
+                object.__setattr__(
+                    unit, "_scale_identity", scale_identity(get_unit(name))
+                )
             by_kind[kind].append(unit)
             for identifier in (name, *spec.aliases):
                 self.units[identifier] = unit

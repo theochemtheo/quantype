@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from quantype._internal._semantics import Kind
+from quantype._internal._semantics import CATALOGUES, Kind
 from quantype._internal._storage_units import parsed
 from quantype._internal._systems import (
     BUILTIN_SYSTEMS,
@@ -87,7 +87,9 @@ def unit_of_kind(
         unit = resolve_unit(name, definitions, kind=kind, system=system)
     except ValueError:
         try:
-            composed = parsed(name, kind, lambda leaf: _leaf(leaf, definitions, system))
+            composed = parsed(
+                name, kind, lambda leaf: _leaf(leaf, kind, definitions, system)
+            )
         except ValueError as error:
             raise error from None
         if composed is None:
@@ -103,11 +105,13 @@ def unit_of_kind(
         ) from None
 
 
-def _leaf(name: str, units: Iterable[Unit[Any]], system: type[AnySystem]) -> Unit[Any]:
+def _leaf(
+    name: str, kind: Kind, units: Iterable[Unit[Any]], system: type[AnySystem]
+) -> Unit[Any]:
     """A unit of any kind in a composed symbol: a name or alias, else a symbol."""
     definitions = tuple(units)
     try:
-        return resolve_unit(name, definitions, system=system)
+        return resolve_unit(name, definitions, kind=kind, system=system)
     except ValueError:
         pass
     found = list(
@@ -116,7 +120,11 @@ def _leaf(name: str, units: Iterable[Unit[Any]], system: type[AnySystem]) -> Uni
             for unit in (
                 *definitions,
                 *_system_units(system),
-                *(unit for kind in known_kinds() for unit in units_of(kind)),
+                *(
+                    unit
+                    for leaf_kind in CATALOGUES[kind.catalogue].values()
+                    for unit in units_of(leaf_kind)
+                ),
             )
             if unit.symbol == name
         )

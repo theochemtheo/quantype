@@ -73,7 +73,7 @@ from quantype._internal._systems import (
     require_any_system,
     require_system,
 )
-from quantype._internal._unit import Unit, get_unit
+from quantype._internal._unit import Unit, get_unit, relative_unit
 
 __all__ = ["Constant", "Quantity", "Unit"]
 
@@ -457,13 +457,7 @@ class Quantity[K, V, S: AnySystem]:
         require_unit(reference, cls._kind)
         if reference.semantic is not cls._semantic:
             raise ValueError(kind_mismatch(cls._semantic, reference.semantic))
-        return Unit(
-            name,
-            reference.semantic,
-            reference.scale * scale,
-            reference.scale * offset + reference.offset,
-            symbol,
-        )
+        return relative_unit(name, reference, scale, offset, symbol)
 
     @classmethod
     def unit_named(cls, name: str, *, units: tuple[Unit[Any], ...] = ()) -> Unit[K]:

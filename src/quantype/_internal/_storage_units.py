@@ -30,15 +30,11 @@ from quantype._internal._systems import (
     coherent_symbol,
     into_system,
 )
-from quantype._internal._unit import Unit, units_of
+from quantype._internal._unit import Unit, named_scale, product_identity, scale_identity
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-# A composed scale takes a catalogue unit's name when they agree this closely:
-# a few ulps, the rounding of each operand's scale, so a name never stands for
-# a unit whose scale differs.
-_TOLERANCE = 4e-15
 # Leaf symbols holding these are parenthesized in a composed symbol.
 _COMPOUND = frozenset("/·* ")
 
@@ -56,10 +52,20 @@ class ComposedUnit(Unit[Any]):
     factors: Factors
 
     def __init__(self, kind: Semantic, factors: Factors) -> None:
-        scale = math.prod(unit.scale**exponent for unit, exponent in factors)
+        identity = product_identity(factors)
+        scale = (
+            float(identity)
+            if identity is not None
+            else math.prod(unit.scale**exponent for unit, exponent in factors)
+        )
         name = _composed(factors, lambda unit: unit.name)
         symbol = _composed(factors, lambda unit: unit.symbol)
+        if isinstance(kind, Kind) and len(factors) == 1 and factors[0][1] == 1:
+            # A recast to another named kind must parse as a composition,
+            # not as a request for the leaf's original nominal kind.
+            name, symbol = f"({name})", f"({symbol})"
         super().__init__(name, kind, scale, symbol=symbol)
+        object.__setattr__(self, "_scale_identity", identity)
         object.__setattr__(self, "factors", factors)
 
     @override
@@ -147,11 +153,12 @@ def settled(kind: Semantic, unit: Unit[Any]) -> Unit[Any]:
     """
     if not isinstance(unit, ComposedUnit) or not isinstance(kind, Kind):
         return unit
+    identity = scale_identity(unit)
+    if identity is None:
+        return unit
     for system in DISPLAY_SYSTEMS:
         candidate = system.unit_for(kind)
-        if not candidate.offset and math.isclose(
-            candidate.scale, unit.scale, rel_tol=_TOLERANCE
-        ):
+        if not candidate.offset and scale_identity(candidate) == identity:
             return candidate
     return unit
 
@@ -199,27 +206,12 @@ def raised(kind: Semantic, unit: Unit[Any], exponent: float) -> Unit[Any]:
     return settled(kind, _built(kind, _combined((factors_of(unit), exponent))))
 
 
-def _named(kind: Semantic, scale: float) -> Unit[Any] | None:
-    """The catalogue unit of ``kind`` with this scale, preferring the canonical one."""
-    if not isinstance(kind, Kind):
-        return None
-    matches = [
-        unit
-        for unit in units_of(kind)
-        if not unit.offset and math.isclose(unit.scale, scale, rel_tol=_TOLERANCE)
-    ]
-    for unit in matches:
-        if unit.name == kind.canonical_unit:
-            return unit
-    return matches[0] if matches else None
-
-
 @cache
 def recast(kind: Semantic, unit: Unit[Any]) -> Unit[Any]:
     """``unit`` as a unit of another kind of its dimensions: ΔK for K."""
     if unit.semantic == kind:
         return unit
-    named = _named(kind, unit.scale)
+    named = named_scale(kind, scale_identity(unit))
     if named is not None:
         return named
     factors = factors_of(unit)
@@ -230,7 +222,7 @@ def recast(kind: Semantic, unit: Unit[Any]) -> Unit[Any]:
 def reference_unit(kind: Semantic) -> Unit[Any]:
     """The unit of scale 1: Å, eV, fs, and their products."""
     if isinstance(kind, Kind):
-        return _named(kind, 1.0) or Atomistic.unit_for(kind)
+        return named_scale(kind, 1.0) or Atomistic.unit_for(kind)
     return _structural(kind, reference_unit)
 
 
@@ -262,12 +254,15 @@ def _coherent(system: type[UnitSystem], kind: Kind) -> Unit[Any]:
     factor = coherence(system, kind)
     if factor == 1:
         return unit
-    return Unit(
+    coherent: Unit[Any] = Unit(
         f"{system.name}:coherent:{kind}",
         kind,
         unit.scale / factor,
         symbol=coherent_symbol(system, kind),
     )
+    # This ratio of rounded system factors is not an exact definition.
+    object.__setattr__(coherent, "_scale_identity", None)
+    return coherent
 
 
 def _axis(unit: Unit[Any]) -> str | None:
@@ -309,9 +304,7 @@ def _systems(unit: Unit[Any]) -> tuple[type[UnitSystem], ...]:
         for system in DISPLAY_SYSTEMS
         if all(
             isinstance(leaf.semantic, Kind)
-            and math.isclose(
-                system.unit_for(leaf.semantic).scale, leaf.scale, rel_tol=_TOLERANCE
-            )
+            and system.unit_for(leaf.semantic).scale == leaf.scale
             for leaf in leaves
         )
     )
@@ -328,9 +321,7 @@ def _expanded(leaf: Unit[Any]) -> Factors:
     ):
         return ((leaf, 1.0),)
     for system in DISPLAY_SYSTEMS:
-        if coherence(system, kind) == 1 and math.isclose(
-            system.unit_for(kind).scale, leaf.scale, rel_tol=_TOLERANCE
-        ):
+        if coherence(system, kind) == 1 and system.unit_for(kind).scale == leaf.scale:
             bases = _resolve(system)
             return tuple(
                 (bases[axis], float(power))
