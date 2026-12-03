@@ -47,8 +47,8 @@ classes.
 A generated package belongs to the quantype minor release that generated it,
 and a minor release may require regenerating it. The changelog says so at the
 top of that release's section. Generated packages record the format they were
-generated in and refuse to import under a quantype that can't use it, naming
-the fix.
+generated in, `quantype.catalogue.GENERATED_FORMAT`, and refuse to import under
+a quantype that can't use it, naming the fix.
 
 A minor release may add built-in kinds, units, and relations. `Catalogue.extend`
 refuses to replace a definition, so an addition can collide with an

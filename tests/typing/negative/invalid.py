@@ -17,6 +17,7 @@ from quantype import (
     Time,
 )
 from quantype import units as u
+from quantype.catalogue import require_generated_format
 from quantype.systems import ASE, SI, AnySystem, Atomistic, Metal, NoSystem, UnitSystem
 
 
@@ -122,3 +123,4 @@ mixed_kinds_in_numpy = qnp.maximum(2.0 * u.nm, 2.0 * u.eV)  # error
 float_stack: Energy[float] = qnp.stack([1.0 * u.eV, 2.0 * u.eV])  # error
 shown_without_a_system = x_si.to(NoSystem)  # error
 quantities_are_unhashable: Hashable = Length[float](1.0, u.nm)  # error
+format_is_a_number = require_generated_format("1", "labquantities")  # error

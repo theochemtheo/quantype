@@ -6,12 +6,13 @@ import importlib.util
 import shlex
 import subprocess
 import sys
-from typing import TYPE_CHECKING
+import zipfile
+from importlib.metadata import version
+from pathlib import Path
 
 import pytest
 
-if TYPE_CHECKING:
-    from pathlib import Path
+from quantype.catalogue import GENERATED_FORMAT
 
 
 def _run(project: Path, *command: str) -> None:
@@ -125,4 +126,84 @@ def test_generated_backend(generated_project: Path, backend: str) -> None:
         "pytest",
         "-q",
         f"{backend}_example.py",
+    )
+
+
+FORMATS = Path(__file__).parents[1] / "fixtures/generated_formats"
+FROZEN_USE = """\
+import math
+import pickle
+
+import frozencatalogue.numpy as qnp
+from frozencatalogue import Length, Pressure, SurfaceTension, Temperature, u
+from frozencatalogue.products import LengthTime
+
+tension = Pressure[float](3, u.pressure.pascal) * Length[float](2, u.length.meter)
+assert type(tension) is SurfaceTension
+assert math.isclose((tension / (2 * u.length.meter)).magnitude(u.pressure.pascal), 3)
+assert type(Length[float](2, u.nm) * (3 * u.fs)) is LengthTime
+assert qnp.sqrt(Length[float](3, u.nm) ** 2).magnitude(u.nm) == 3
+assert Length[float](1, u.lab_sqrt2).magnitude(u.lab_sqrt2) == 1
+assert Temperature[float](0, u.lab_point).magnitude(u.K) == 1.5
+assert pickle.loads(pickle.dumps(tension)) == tension
+length = Length[float](2, u.length.nanometer)
+assert Length.parse(length.to_dict()) == length
+"""
+
+
+def _frozen(tmp_path: Path, generated_format: int) -> Path:
+    with zipfile.ZipFile(FORMATS / f"format-{generated_format}.zip") as archive:
+        archive.extractall(tmp_path)
+    return tmp_path
+
+
+def _refused(project: Path, module: str) -> str:
+    result = subprocess.run(  # noqa: S603 -- fixed interpreter command, no shell
+        [sys.executable, "-c", f"import {module}"],
+        cwd=project,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode != 0
+    return result.stderr.strip().splitlines()[-1]
+
+
+def test_package_frozen_in_the_current_format_works(tmp_path: Path) -> None:
+    # A change to the private modules a generated package calls must increment
+    # GENERATED_FORMAT and freeze a new archive with
+    # scripts/freeze_generated_package.py.
+    _run(_frozen(tmp_path, GENERATED_FORMAT), sys.executable, "-c", FROZEN_USE)
+
+
+@pytest.mark.parametrize("module", ["frozencatalogue", "frozencatalogue.numpy"])
+def test_package_in_another_format_names_the_fix(tmp_path: Path, module: str) -> None:
+    project = _frozen(tmp_path, GENERATED_FORMAT)
+    init = project / "frozencatalogue/__init__.py"
+    call = f"_require({GENERATED_FORMAT}, __name__)"
+    init.write_text(
+        init.read_text().replace(call, f"_require({GENERATED_FORMAT + 1}, __name__)")
+    )
+
+    assert _refused(project, module) == (
+        f"ImportError: frozencatalogue was generated in format {GENERATED_FORMAT + 1}, "
+        f"but quantype {version('quantype')} reads format {GENERATED_FORMAT}. "
+        "Regenerate frozencatalogue with quantype.codegen.generate."
+    )
+
+
+@pytest.mark.parametrize(
+    "generated_format",
+    sorted(
+        number
+        for archive in FORMATS.glob("format-*.zip")
+        if (number := int(archive.stem.removeprefix("format-"))) != GENERATED_FORMAT
+    ),
+)
+def test_package_frozen_in_an_earlier_format_names_the_fix(
+    tmp_path: Path, generated_format: int
+) -> None:
+    project = _frozen(tmp_path, generated_format)
+    assert _refused(project, "frozencatalogue").endswith(
+        "Regenerate frozencatalogue with quantype.codegen.generate."
     )
