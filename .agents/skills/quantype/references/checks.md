@@ -33,6 +33,10 @@ Pyrefly, both mypy parsers (`mypy-standard`, `mypy-native`), and Pyright through
 the project, the negative fixture, and a generated consumer. Name checkers to
 run a subset: `uv run just typecheck ty pyrefly`. `uv run just stubcheck` runs
 mypy stubtest with `tests/typing/stubtest_allowlist.txt`.
+`uv run just typecheck-floors` runs `typecheck.py --contract` with each checker
+at the lower bound of the `checkers` group: the positive typing tests replace
+the project check, because older checkers report quantype's own source
+differently without affecting users.
 
 Positive contracts use `assert_type` in `tests/typing/positive/`. Each invalid
 expression in `tests/typing/negative/invalid.py` ends with `# error`; the

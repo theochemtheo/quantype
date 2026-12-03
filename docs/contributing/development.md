@@ -34,11 +34,14 @@ install only `test` and `checkers`:
 all extras. `just typecheck` runs each type checker on the project, on the
 negative conformance fixture, and on a generated catalogue's consumer; name
 checkers to run a subset, such as `just typecheck mypy-native`, as CI's
-per-checker jobs do. `just stubcheck` runs mypy's stubtest, which compares every
-stub with the runtime and takes about a minute, so run it when stubs or the
-generator change. CI runs both. To install the repository's commit hooks, run
-`uv run just setup`. The Ruff formatting hook also formats Python fences in
-Markdown. Ruff linting remains scoped to Python files.
+per-checker jobs do. `just typecheck-floors` runs the positive typing tests, the
+negative fixture, and the consumer with each checker at the lower bound the
+`checkers` group gives it, which is the oldest supported version.
+`just stubcheck` runs mypy's stubtest, which compares every stub with the
+runtime and takes about a minute, so run it when stubs or the generator change.
+CI runs both. To install the repository's commit hooks, run `uv run just setup`.
+The Ruff formatting hook also formats Python fences in Markdown. Ruff linting
+remains scoped to Python files.
 
 [rumdl](https://github.com/rvben/rumdl) lints every Markdown file with the rules
 in `.rumdl.toml`: GitHub-flavored Markdown, with MkDocs extensions under
@@ -114,8 +117,7 @@ and minimum-core-dependency environments.
 
 The unit-system parameter's default needs PEP 696. The stubs use
 `typing_extensions.TypeVar` for it, since PEP 695 syntax cannot express defaults
-before Python 3.13. The development dependencies pin the oldest checker versions
-tested with it.
+before Python 3.13.
 
 ## Generated files
 

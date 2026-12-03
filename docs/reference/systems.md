@@ -430,9 +430,18 @@ whole-quantity pattern.
 
 ## Supported checkers
 
-The default system parameter uses PEP 696. Stubs declare it with
-`typing_extensions.TypeVar` and are tested on Python 3.12 with mypy 2.4.1,
-Pyright 1.1.414, Pyrefly 1.5.0, and ty 0.0.110. Older checkers without PEP 696
-support may not interpret `Length[float]` as `Length[float, NoSystem]`.
+| Checker | Oldest supported |
+| --- | --- |
+| mypy | 2.2.0 |
+| Pyright | 1.1.408 |
+| Pyrefly | 1.1.0 |
+| ty | 1.0.0 |
+
+CI checks the typing tests with each checker at this version and at the latest
+version the repository locks. Older versions can infer wrong types or miss
+errors: mypy 2.1 leaves the system of `load_npz(path, name, Length[NDArray])`
+unsolved, as `Length[NDArray, S]`, instead of `Length[NDArray, NoSystem]`. A
+minor release may raise a floor and says so in the changelog; see the
+[compatibility policy](https://github.com/theochemtheo/quantype/blob/main/docs/decisions/ADR-016-compatibility-policy.md).
 Runtime enforcement does not depend on a checker or plugin. See
 [troubleshooting](../troubleshooting.md) for common system errors.

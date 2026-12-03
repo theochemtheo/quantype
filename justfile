@@ -21,6 +21,10 @@ format:
 typecheck *checkers:
     uv run --all-extras scripts/typecheck.py {{ checkers }}
 
+# The typing contract with each checker at its floor in the checkers group
+typecheck-floors *checkers:
+    uv run --all-extras --with "$(uv run --no-sync scripts/checker_floors.py)" scripts/typecheck.py --contract {{ checkers }}
+
 # Runtime/stub agreement via stubtest; slower, so separate from typecheck
 stubcheck:
     uv run --all-extras python -m mypy.stubtest quantype --allowlist tests/typing/stubtest_allowlist.txt

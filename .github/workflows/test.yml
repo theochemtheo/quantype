@@ -140,6 +140,23 @@ jobs:
         env:
           RECIPE: ${{ matrix.recipe }}
 
+  typecheck-floors:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
+        with:
+          version: "0.13.0"
+          cache-suffix: all-extras
+          save-cache: false
+      - run: uv sync --locked --all-extras
+      - run: uv run just typecheck-floors
+
   docs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -330,6 +347,7 @@ jobs:
       - changes
       - lint
       - typecheck
+      - typecheck-floors
       - docs
       - coverage
       - coverage-badge
