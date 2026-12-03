@@ -7,7 +7,7 @@ import math
 from dataclasses import dataclass, field
 from functools import cached_property
 from types import MappingProxyType
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Final
 
 from quantype._internal._registry import (
     BASIS,
@@ -16,7 +16,18 @@ from quantype._internal._registry import (
     close_relations,
 )
 
-__all__ = ["Catalogue", "QuantitySpec", "UnitSpec", "builtin_catalogue"]
+__all__ = [
+    "GENERATED_FORMAT",
+    "Catalogue",
+    "QuantitySpec",
+    "UnitSpec",
+    "builtin_catalogue",
+    "require_generated_format",
+]
+
+# Generated packages call quantype's private modules, so a change to what they
+# call, or to the files they hold, increments this and makes them regenerate.
+GENERATED_FORMAT: Final[int] = 1
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -271,3 +282,19 @@ def builtin_catalogue() -> Catalogue:
     )
 
     return Catalogue(QUANTITIES, unit_specs(), RELATIONS, POWERS)
+
+
+def require_generated_format(generated: int, package: str) -> None:
+    """Raise ImportError unless a generated package's format is this quantype's.
+
+    A generated package calls this first, before it imports anything private.
+    """
+    if generated != GENERATED_FORMAT:
+        from importlib.metadata import version  # noqa: PLC0415
+
+        message = (
+            f"{package} was generated in format {generated}, but quantype "
+            f"{version('quantype')} reads format {GENERATED_FORMAT}. Regenerate "
+            f"{package} with quantype.codegen.generate."
+        )
+        raise ImportError(message, name=package)

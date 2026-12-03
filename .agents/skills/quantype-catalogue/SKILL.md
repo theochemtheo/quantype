@@ -54,6 +54,17 @@ A generated `labquantities.Length` is a different nominal type from
 update the installed built-in overloads. Refer to
 `docs/how-to/custom-catalogues.md` for application-facing examples.
 
+## Generated-package format
+
+A generated application package calls `require_generated_format` from
+`quantype.catalogue` before anything else, then imports quantype's private
+modules. Increment `GENERATED_FORMAT` when a change to those modules, or to the
+generated runtime files, would break a package generated before it; then run
+`uv run --all-extras scripts/freeze_generated_package.py` to add that format's
+archive under `tests/fixtures/generated_formats/`. Never rewrite an existing
+archive: `test_generated_package.py` imports the current format's archive and
+requires every earlier one to fail with the regeneration message.
+
 ## Product classes
 
 `codegen/_table.py` builds the naming table from `Catalogue.algebra`: which

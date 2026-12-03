@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from quantype._internal._registry import unit_specs
+from quantype.catalogue import GENERATED_FORMAT
 
 if TYPE_CHECKING:
     from quantype.catalogue import Catalogue
@@ -43,7 +44,9 @@ def package_outputs(catalogue: Catalogue, package: str) -> dict[str, str]:
         jax_runtime += f"_register_quantity(_generated.{name})\n"
     return {
         "_catalogue.py": definitions,
-        "__init__.py": f"from {package}._generated import (Quantity as Quantity, "
+        "__init__.py": "from quantype.catalogue import require_generated_format as _require\n"
+        f"_require({GENERATED_FORMAT}, __name__)\n"
+        f"from {package}._generated import (Quantity as Quantity, "
         + ", ".join(f"{name} as {name}" for name in catalogue.quantities)
         + f")\nfrom {package} import units as u\n",
         "ujax.py": jax_runtime,

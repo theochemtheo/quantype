@@ -884,7 +884,7 @@ def unit_outputs(catalogue: Catalogue, package: str) -> dict[str, str]:
         + markers
     )
     runtime += (
-        "from quantype.core import get_unit as _get_unit\n"
+        "from quantype._internal._unit import get_unit as _get_unit\n"
         if package == "quantype"
         else f"from {package}._catalogue import runtime as _runtime\n_get_unit = _runtime.get_unit\n"
     )

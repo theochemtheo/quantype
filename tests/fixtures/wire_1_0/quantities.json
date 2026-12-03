@@ -1,0 +1,45 @@
+{
+  "room_temperature": {
+    "kind": "Temperature",
+    "magnitude": 25.0,
+    "unit": "celsius"
+  },
+  "warming": {
+    "kind": "TemperatureDifference",
+    "magnitude": 10.0,
+    "unit": "delta_celsius"
+  },
+  "bond_lengths": {
+    "kind": "Length",
+    "magnitude": [
+      1.0,
+      2.5
+    ],
+    "unit": "angstrom"
+  },
+  "metal_pressure": {
+    "kind": "Pressure",
+    "magnitude": 1.5,
+    "unit": "bar"
+  },
+  "real_mass": {
+    "kind": "Mass",
+    "magnitude": 12.0,
+    "unit": "gram_per_mole"
+  },
+  "force": {
+    "kind": "Force",
+    "magnitude": 2.0,
+    "unit": "electron_volt/nanometer"
+  },
+  "right_angle": {
+    "kind": "Angle",
+    "magnitude": 90.0,
+    "unit": "degree"
+  },
+  "barrier": {
+    "kind": "Energy",
+    "magnitude": 0.5,
+    "unit": "hartree"
+  }
+}

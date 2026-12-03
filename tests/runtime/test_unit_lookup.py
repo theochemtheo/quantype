@@ -11,7 +11,7 @@ import pytest
 import quantype._generated as kinds
 from quantype import Energy, Force, Length, Mass, Pressure, Quantity, Temperature, u
 from quantype._internal._registry import unit_specs
-from quantype.core import get_unit
+from quantype._internal._unit import get_unit
 from quantype.products import LengthTime
 from quantype.systems import UnitSystem
 

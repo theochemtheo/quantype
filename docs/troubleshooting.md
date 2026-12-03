@@ -29,6 +29,7 @@ block below runs independently; no optional backend is required.
 | `Units only scale magnitudes` | `u.eV / u.angstrom` isn't a unit. Divide quantities, as in `(1 * u.eV) / (1 * u.angstrom)`, or use `Force.unit_named("eV/Å")`. See [units](reference/units.md). |
 | `'eV/ps' is not a unit of Force` | The composed unit has other dimensions. Check its factors against [the catalogue](reference/catalogue.md). |
 | `from_value trusts raw numbers in a unit system, and NoSystem has none` | Wrap numbers in a unit with `Length.from_magnitude(raw, u.nm)`, or name a system: `Length.from_value(raw, SI)`. See [raw access](#raw-value-access-without-a-system). |
+| `labquantities was generated in format 1, but quantype 1.2.0 reads format 2` | Regenerate the application package with `quantype.codegen.generate`. See [maintain generated files](how-to/custom-catalogues.md#maintain-generated-files). |
 | An unnamed result cannot be serialized | Only named kinds have a wire representation. Name it intentionally with `reinterpret`, or declare the kind in an [application catalogue](how-to/custom-catalogues.md). |
 
 At runtime, integer zero is an identity even for absolute temperatures:

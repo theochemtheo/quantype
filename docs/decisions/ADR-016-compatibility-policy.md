@@ -26,19 +26,23 @@ the catalogue. Unversioned types would break the main promise
 
 ### Public API
 
-The public API is every name a module without a leading underscore exports, and
-the behavior and types the documentation gives them. Modules named with a
-leading underscore, such as `quantype._internal`, `quantype._kinds`, and
-`quantype._products`, are private, even where a public stub names one of their
-classes.
+The public API is the names in the `__all__` of each module without a leading
+underscore, and the behavior and types the documentation gives them. A name a
+public module holds without listing it, such as one it imports for its own use,
+is private. Modules named with a leading underscore, such as
+`quantype._internal`, `quantype._kinds`, and `quantype._products`, are private,
+even where a public stub names one of their classes.
 
 ### Static types
 
 * A major release is needed to widen an inferred type, to change a result from
   one named kind to another, or to stop accepting an argument.
 * A minor release may narrow an inferred type, which here means only an unnamed
-  product gaining a named kind. The changelog gives the old type and the new
-  type of each, and how to update an annotation that names the old one.
+  product gaining a named kind. The product's class leaves `quantype.products`
+  in the same release: when `Length * Pressure` gains a name, `LengthPressure`
+  is removed rather than kept as an alias, so the product types stay those of
+  unnamed products. The changelog gives the old type and the new type of each,
+  and how to update an annotation that names the old one.
 * Correcting a stub that disagrees with the runtime is a fix, even when it
   changes an inferred type.
 
@@ -47,8 +51,8 @@ classes.
 A generated package belongs to the quantype minor release that generated it,
 and a minor release may require regenerating it. The changelog says so at the
 top of that release's section. Generated packages record the format they were
-generated in and refuse to import under a quantype that can't use it, naming
-the fix.
+generated in, `quantype.catalogue.GENERATED_FORMAT`, and refuse to import under
+a quantype that can't use it, naming the fix.
 
 A minor release may add built-in kinds, units, and relations. `Catalogue.extend`
 refuses to replace a definition, so an addition can collide with an

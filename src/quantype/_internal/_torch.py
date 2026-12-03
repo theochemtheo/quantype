@@ -11,8 +11,9 @@ from typing import Any
 
 import torch
 
+from quantype._internal._semantics import product
 from quantype._internal._systems import coherence
-from quantype.core import Quantity, _rescaled, _wrap, result_kind
+from quantype.core import Quantity, _rescaled, _wrap
 
 type _Quantity = Quantity[Any, Any, Any]
 
@@ -62,7 +63,7 @@ def grad(
 
 
 def _derivative(output: _Quantity, argument: _Quantity, value: Any) -> _Quantity:
-    kind = result_kind("div", output._semantic, argument._semantic)
+    kind = product("div", output._semantic, argument._semantic)
     system = argument.system
     if output._storage is not None and argument._storage is not None:
         scale = output._storage.scale / argument._storage.scale

@@ -29,8 +29,7 @@ from quantype import (
 from quantype._internal._registry import RELATIONS, close_relations
 from quantype._internal._semantics import KINDS, Kind
 from quantype._internal._systems import _AXIS_TYPICAL, _typical, coherence, range_table
-from quantype._internal._unit import known_kinds
-from quantype.core import get_unit
+from quantype._internal._unit import get_unit, known_kinds
 from quantype.serialization import load_npz, save_npz
 from quantype.systems import (
     ASE,
