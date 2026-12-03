@@ -111,7 +111,7 @@ def _check_raw(value: Any, context: str, *, allow_int: bool = True) -> None:
     if kind is float:
         return
     numpy = sys.modules.get("numpy")
-    if kind is getattr(numpy, "ndarray", None) and value.dtype.kind == "f":
+    if isinstance(value, getattr(numpy, "ndarray", ())) and value.dtype.kind == "f":
         return
     if real_operand(value) is None:
         raise TypeError(

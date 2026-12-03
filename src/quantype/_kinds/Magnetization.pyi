@@ -114,7 +114,7 @@ from quantype._products.TimePerMagnetization import TimePerMagnetization
 from quantype._products.VelocityMagnetization import VelocityMagnetization
 from quantype._products.VelocityPerMagnetization import VelocityPerMagnetization
 from quantype._products.VolumePerMagnetization import VolumePerMagnetization
-from quantype.core import Quantity,Unit,_IntArray,_Numerical,_PythonFloat,_Scalar
+from quantype.core import(Quantity,Unit,_BackendResult,_FloatResult,_IntArray,_Numerical,_PythonFloat,_Scalar,)
 from quantype.kinds import Div,MagnetizationKind,Mul,Pow
 from quantype.systems import AnySystem,NoSystem,UnitSystem
 V=TypeVar("V")
@@ -148,9 +148,9 @@ class Magnetization(Quantity[MagnetizationKind,V,S]):
  def apply(self,function:Callable[[V],V],/)->Magnetization[V,S]:...
  @_o
  @_v
- def map_storage[W:np.floating[Any]|_Numerical](self,convert:Callable[[V],W],/)->Magnetization[W,S]:...
+ def map_storage(self,convert:Callable[[V],_BackendResult],/)->Magnetization[_BackendResult,S]:...
  @_o
- def map_storage(self,convert:Callable[[V],_PythonFloat],/)->Magnetization[float,S]:...
+ def map_storage(self,convert:Callable[[V],_PythonFloat[_FloatResult]|_BackendResult],/)->Magnetization[_FloatResult|_BackendResult,S]:...
  @classmethod
  @_v
  def reinterpret[W,T:AnySystem](cls,quantity:Quantity[Any,W,T])->Magnetization[W,T]:...

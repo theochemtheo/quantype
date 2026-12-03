@@ -5,7 +5,7 @@
 # pyright: reportIncompatibleMethodOverride=false
 # pyright: reportPrivateUsage=false
 from collections.abc import Callable
-from typing import Any,overload as _o,override as _v
+from typing import overload as _o,override as _v
 import numpy as np
 import numpy.typing as npt
 from typing_extensions import TypeVar
@@ -16,7 +16,7 @@ from quantype._constants.EnergyDensity import _EnergyDensityConstant
 from quantype._constants.ParticleDensity import _ParticleDensityConstant
 from quantype._constants.Pressure import _PressureConstant
 from quantype._generated import(AtomCount,Dimensionless,Energy,EnergyDensity,ParticleDensity,Pressure,)
-from quantype.core import(Constant,Quantity,Unit,_IntArray,_Numerical,_Operand,_PythonFloat,_Scalar,)
+from quantype.core import(Constant,Quantity,Unit,_BackendResult,_FloatResult,_IntArray,_Numerical,_Operand,_PythonFloat,_Scalar,)
 from quantype.kinds import DimensionlessKind,Div,EnergyKind,Mul,ParticleDensityKind
 from quantype.products import EnergyParticleDensity as _C
 from quantype.systems import AnySystem,NoSystem,UnitSystem
@@ -171,9 +171,9 @@ class EnergyParticleDensity(Quantity[Mul[EnergyKind,ParticleDensityKind],V,S]):
  def apply(self,function:Callable[[V],V],/)->_C[V,S]:...
  @_o
  @_v
- def map_storage[W:np.floating[Any]|_Numerical](self,convert:Callable[[V],W],/)->_C[W,S]:...
+ def map_storage(self,convert:Callable[[V],_BackendResult],/)->_C[_BackendResult,S]:...
  @_o
- def map_storage(self,convert:Callable[[V],_PythonFloat],/)->_C[float,S]:...
+ def map_storage(self,convert:Callable[[V],_PythonFloat[_FloatResult]|_BackendResult],/)->_C[_FloatResult|_BackendResult,S]:...
 class _EnergyParticleDensityConstant(Constant[Mul[EnergyKind,ParticleDensityKind]]):
  @_v
  def to_system[T:AnySystem](self,system:type[T])->_C[float,T]:...

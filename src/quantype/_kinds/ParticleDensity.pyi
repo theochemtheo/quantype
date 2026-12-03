@@ -114,7 +114,7 @@ from quantype._products.TimePerParticleDensity import TimePerParticleDensity
 from quantype._products.VelocityParticleDensity import VelocityParticleDensity
 from quantype._products.VelocityPerParticleDensity import VelocityPerParticleDensity
 from quantype._products.VolumePerParticleDensity import VolumePerParticleDensity
-from quantype.core import Quantity,Unit,_IntArray,_Numerical,_PythonFloat,_Scalar
+from quantype.core import(Quantity,Unit,_BackendResult,_FloatResult,_IntArray,_Numerical,_PythonFloat,_Scalar,)
 from quantype.kinds import Div,Mul,ParticleDensityKind,Pow
 from quantype.systems import AnySystem,NoSystem,UnitSystem
 V=TypeVar("V")
@@ -148,9 +148,9 @@ class ParticleDensity(Quantity[ParticleDensityKind,V,S]):
  def apply(self,function:Callable[[V],V],/)->ParticleDensity[V,S]:...
  @_o
  @_v
- def map_storage[W:np.floating[Any]|_Numerical](self,convert:Callable[[V],W],/)->ParticleDensity[W,S]:...
+ def map_storage(self,convert:Callable[[V],_BackendResult],/)->ParticleDensity[_BackendResult,S]:...
  @_o
- def map_storage(self,convert:Callable[[V],_PythonFloat],/)->ParticleDensity[float,S]:...
+ def map_storage(self,convert:Callable[[V],_PythonFloat[_FloatResult]|_BackendResult],/)->ParticleDensity[_FloatResult|_BackendResult,S]:...
  @classmethod
  @_v
  def reinterpret[W,T:AnySystem](cls,quantity:Quantity[Any,W,T])->ParticleDensity[W,T]:...

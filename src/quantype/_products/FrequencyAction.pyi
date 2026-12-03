@@ -5,7 +5,7 @@
 # pyright: reportIncompatibleMethodOverride=false
 # pyright: reportPrivateUsage=false
 from collections.abc import Callable
-from typing import Any,overload as _o,override as _v
+from typing import overload as _o,override as _v
 import numpy as np
 import numpy.typing as npt
 from typing_extensions import TypeVar
@@ -34,7 +34,7 @@ from quantype._constants.Time import _TimeConstant
 from quantype._constants.Velocity import _VelocityConstant
 from quantype._constants.Volume import _VolumeConstant
 from quantype._generated import(Action,Area,AtomCount,Charge,Dimensionless,DipoleMoment,ElectricField,ElectricPotential,Energy,EnergyDensity,EnergyPerAtom,Entropy,Force,ForceConstant,Frequency,InverseTime,Length,Momentum,Pressure,Temperature,TemperatureDifference,Time,Velocity,Volume,)
-from quantype.core import(Constant,Quantity,Unit,_IntArray,_Numerical,_Operand,_PythonFloat,_Scalar,)
+from quantype.core import(Constant,Quantity,Unit,_BackendResult,_FloatResult,_IntArray,_Numerical,_Operand,_PythonFloat,_Scalar,)
 from quantype.kinds import ActionKind,DimensionlessKind,Div,FrequencyKind,Mul
 from quantype.products import FrequencyAction as _C
 from quantype.systems import AnySystem,NoSystem,UnitSystem
@@ -377,9 +377,9 @@ class FrequencyAction(Quantity[Mul[FrequencyKind,ActionKind],V,S]):
  def apply(self,function:Callable[[V],V],/)->_C[V,S]:...
  @_o
  @_v
- def map_storage[W:np.floating[Any]|_Numerical](self,convert:Callable[[V],W],/)->_C[W,S]:...
+ def map_storage(self,convert:Callable[[V],_BackendResult],/)->_C[_BackendResult,S]:...
  @_o
- def map_storage(self,convert:Callable[[V],_PythonFloat],/)->_C[float,S]:...
+ def map_storage(self,convert:Callable[[V],_PythonFloat[_FloatResult]|_BackendResult],/)->_C[_FloatResult|_BackendResult,S]:...
 class _FrequencyActionConstant(Constant[Mul[FrequencyKind,ActionKind]]):
  @_v
  def to_system[T:AnySystem](self,system:type[T])->_C[float,T]:...

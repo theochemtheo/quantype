@@ -5,7 +5,7 @@
 # pyright: reportIncompatibleMethodOverride=false
 # pyright: reportPrivateUsage=false
 from collections.abc import Callable
-from typing import Any,overload as _o,override as _v
+from typing import overload as _o,override as _v
 import numpy as np
 import numpy.typing as npt
 from typing_extensions import TypeVar
@@ -45,7 +45,7 @@ from quantype._constants.Time import _TimeConstant
 from quantype._constants.Velocity import _VelocityConstant
 from quantype._constants.Volume import _VolumeConstant
 from quantype._generated import(Acceleration,Action,Angle,Area,AtomCount,Charge,Dimensionless,DipoleMoment,ElectricField,ElectricPotential,ElectronCount,ElectronDensity,Energy,EnergyDensity,EnergyPerAtom,EnergyPerVolume,Entropy,Force,ForceConstant,Frequency,InverseTime,Length,MagneticMoment,Magnetization,Mass,MassDensity,Momentum,ParticleDensity,Pressure,Temperature,TemperatureDifference,TemperatureRate,Time,Velocity,Volume,)
-from quantype.core import(Constant,Quantity,Unit,_IntArray,_Numerical,_Operand,_PythonFloat,_Scalar,)
+from quantype.core import(Constant,Quantity,Unit,_BackendResult,_FloatResult,_IntArray,_Numerical,_Operand,_PythonFloat,_Scalar,)
 from quantype.kinds import DimensionlessKind,Div,FrequencyKind,InverseTimeKind,Mul
 from quantype.products import FrequencyPerInverseTime as _C
 from quantype.systems import AnySystem,NoSystem,UnitSystem
@@ -1516,9 +1516,9 @@ class FrequencyPerInverseTime(Quantity[Div[FrequencyKind,InverseTimeKind],V,S]):
  def apply(self,function:Callable[[V],V],/)->_C[V,S]:...
  @_o
  @_v
- def map_storage[W:np.floating[Any]|_Numerical](self,convert:Callable[[V],W],/)->_C[W,S]:...
+ def map_storage(self,convert:Callable[[V],_BackendResult],/)->_C[_BackendResult,S]:...
  @_o
- def map_storage(self,convert:Callable[[V],_PythonFloat],/)->_C[float,S]:...
+ def map_storage(self,convert:Callable[[V],_PythonFloat[_FloatResult]|_BackendResult],/)->_C[_FloatResult|_BackendResult,S]:...
 class _FrequencyPerInverseTimeConstant(Constant[Div[FrequencyKind,InverseTimeKind]]):
  @_v
  def to_system[T:AnySystem](self,system:type[T])->_C[float,T]:...

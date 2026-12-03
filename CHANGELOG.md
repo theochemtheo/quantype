@@ -24,7 +24,8 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   to add it. ([#40](https://github.com/theochemtheo/quantype/pull/40))
 - `q.map_storage(convert)` changes the storage backend without converting units.
   The converter receives the stored numbers, even when `q` displays another
-  unit, and controls copying, dtype, device and autograd.
+  unit, and controls copying, dtype, device and autograd. It can keep a floating
+  NumPy array subclass unchanged or return a scalar or array depending on input.
   ([#50](https://github.com/theochemtheo/quantype/pull/50))
 
 ### Changed

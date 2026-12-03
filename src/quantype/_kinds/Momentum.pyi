@@ -114,7 +114,7 @@ from quantype._products.TimePerMomentum import TimePerMomentum
 from quantype._products.VelocityPerMomentum import VelocityPerMomentum
 from quantype._products.VolumeMomentum import VolumeMomentum
 from quantype._products.VolumePerMomentum import VolumePerMomentum
-from quantype.core import Quantity,Unit,_IntArray,_Numerical,_PythonFloat,_Scalar
+from quantype.core import(Quantity,Unit,_BackendResult,_FloatResult,_IntArray,_Numerical,_PythonFloat,_Scalar,)
 from quantype.kinds import Div,MomentumKind,Mul,Pow
 from quantype.systems import AnySystem,NoSystem,UnitSystem
 V=TypeVar("V")
@@ -148,9 +148,9 @@ class Momentum(Quantity[MomentumKind,V,S]):
  def apply(self,function:Callable[[V],V],/)->Momentum[V,S]:...
  @_o
  @_v
- def map_storage[W:np.floating[Any]|_Numerical](self,convert:Callable[[V],W],/)->Momentum[W,S]:...
+ def map_storage(self,convert:Callable[[V],_BackendResult],/)->Momentum[_BackendResult,S]:...
  @_o
- def map_storage(self,convert:Callable[[V],_PythonFloat],/)->Momentum[float,S]:...
+ def map_storage(self,convert:Callable[[V],_PythonFloat[_FloatResult]|_BackendResult],/)->Momentum[_FloatResult|_BackendResult,S]:...
  @classmethod
  @_v
  def reinterpret[W,T:AnySystem](cls,quantity:Quantity[Any,W,T])->Momentum[W,T]:...

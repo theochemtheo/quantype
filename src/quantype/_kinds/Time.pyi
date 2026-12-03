@@ -103,7 +103,7 @@ from quantype._products.TimeTemperature import TimeTemperature
 from quantype._products.TimeTemperatureDifference import TimeTemperatureDifference
 from quantype._products.VolumePerTime import VolumePerTime
 from quantype._products.VolumeTime import VolumeTime
-from quantype.core import Quantity,Unit,_IntArray,_Numerical,_PythonFloat,_Scalar
+from quantype.core import(Quantity,Unit,_BackendResult,_FloatResult,_IntArray,_Numerical,_PythonFloat,_Scalar,)
 from quantype.kinds import Div,Mul,Pow,TimeKind
 from quantype.systems import AnySystem,NoSystem,UnitSystem
 V=TypeVar("V")
@@ -137,9 +137,9 @@ class Time(Quantity[TimeKind,V,S]):
  def apply(self,function:Callable[[V],V],/)->Time[V,S]:...
  @_o
  @_v
- def map_storage[W:np.floating[Any]|_Numerical](self,convert:Callable[[V],W],/)->Time[W,S]:...
+ def map_storage(self,convert:Callable[[V],_BackendResult],/)->Time[_BackendResult,S]:...
  @_o
- def map_storage(self,convert:Callable[[V],_PythonFloat],/)->Time[float,S]:...
+ def map_storage(self,convert:Callable[[V],_PythonFloat[_FloatResult]|_BackendResult],/)->Time[_FloatResult|_BackendResult,S]:...
  @classmethod
  @_v
  def reinterpret[W,T:AnySystem](cls,quantity:Quantity[Any,W,T])->Time[W,T]:...

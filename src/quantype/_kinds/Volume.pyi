@@ -106,7 +106,7 @@ from quantype._products.VolumeTemperatureDifference import VolumeTemperatureDiff
 from quantype._products.VolumeTemperatureRate import VolumeTemperatureRate
 from quantype._products.VolumeTime import VolumeTime
 from quantype._products.VolumeVelocity import VolumeVelocity
-from quantype.core import Quantity,Unit,_IntArray,_Numerical,_PythonFloat,_Scalar
+from quantype.core import(Quantity,Unit,_BackendResult,_FloatResult,_IntArray,_Numerical,_PythonFloat,_Scalar,)
 from quantype.kinds import Div,Mul,Pow,VolumeKind
 from quantype.systems import AnySystem,NoSystem,UnitSystem
 V=TypeVar("V")
@@ -140,9 +140,9 @@ class Volume(Quantity[VolumeKind,V,S]):
  def apply(self,function:Callable[[V],V],/)->Volume[V,S]:...
  @_o
  @_v
- def map_storage[W:np.floating[Any]|_Numerical](self,convert:Callable[[V],W],/)->Volume[W,S]:...
+ def map_storage(self,convert:Callable[[V],_BackendResult],/)->Volume[_BackendResult,S]:...
  @_o
- def map_storage(self,convert:Callable[[V],_PythonFloat],/)->Volume[float,S]:...
+ def map_storage(self,convert:Callable[[V],_PythonFloat[_FloatResult]|_BackendResult],/)->Volume[_FloatResult|_BackendResult,S]:...
  @classmethod
  @_v
  def reinterpret[W,T:AnySystem](cls,quantity:Quantity[Any,W,T])->Volume[W,T]:...

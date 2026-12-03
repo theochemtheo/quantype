@@ -7,6 +7,9 @@ checked in or imported into the parent pytest process.
 - `consumer.py` contains the `assert_type` contract checked independently by
   mypy, Pyright, Pyrefly, and ty. `pyproject.toml` supplies strict checker
   settings.
+- `float_union.py` exercises both results of a converter annotated
+  `-> float | Array`. It runs as a script and is type-checked by mypy, Pyright
+  and Pyrefly; ty includes `int` in an annotated `float`.
 - `runtime_cases.py` contains ordinary pytest assertions for the generated API.
 - `jax_example.py` and `torch_example.py` exercise each optional adapter
   separately.

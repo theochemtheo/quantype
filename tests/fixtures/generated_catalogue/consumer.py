@@ -94,7 +94,28 @@ assert_type(pressure_si.map_storage(np.float32), Pressure[np.float32, SI])
 assert_type(tension.apply(np.sort), SurfaceTension[npt.NDArray[np.float32], SI])
 
 
+class Scalar(float):
+    pass
+
+
+type Array = npt.NDArray[np.float64]
+
+
+def normalize(a: Array) -> Scalar | Array:
+    return Scalar(a.flat[0]) if a.size == 1 else a
+
+
+assert_type(
+    tension.to_numpy().map_storage(normalize), SurfaceTension[float | Array, SI]
+)
+assert_type(product.to_numpy().map_storage(normalize), LengthTime[float | Array])
+
+
 def convert_base(q: Quantity[SurfaceTensionKind, npt.NDArray[np.float32], SI]) -> None:
     assert_type(
         q.map_storage(torch.as_tensor), Quantity[SurfaceTensionKind, torch.Tensor, SI]
+    )
+    assert_type(
+        q.to_numpy().map_storage(normalize),
+        Quantity[SurfaceTensionKind, float | Array, SI],
     )

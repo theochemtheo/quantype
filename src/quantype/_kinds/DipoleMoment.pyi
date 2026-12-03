@@ -114,7 +114,7 @@ from quantype._products.VelocityDipoleMoment import VelocityDipoleMoment
 from quantype._products.VelocityPerDipoleMoment import VelocityPerDipoleMoment
 from quantype._products.VolumeDipoleMoment import VolumeDipoleMoment
 from quantype._products.VolumePerDipoleMoment import VolumePerDipoleMoment
-from quantype.core import Quantity,Unit,_IntArray,_Numerical,_PythonFloat,_Scalar
+from quantype.core import(Quantity,Unit,_BackendResult,_FloatResult,_IntArray,_Numerical,_PythonFloat,_Scalar,)
 from quantype.kinds import DipoleMomentKind,Div,Mul,Pow
 from quantype.systems import AnySystem,NoSystem,UnitSystem
 V=TypeVar("V")
@@ -148,9 +148,9 @@ class DipoleMoment(Quantity[DipoleMomentKind,V,S]):
  def apply(self,function:Callable[[V],V],/)->DipoleMoment[V,S]:...
  @_o
  @_v
- def map_storage[W:np.floating[Any]|_Numerical](self,convert:Callable[[V],W],/)->DipoleMoment[W,S]:...
+ def map_storage(self,convert:Callable[[V],_BackendResult],/)->DipoleMoment[_BackendResult,S]:...
  @_o
- def map_storage(self,convert:Callable[[V],_PythonFloat],/)->DipoleMoment[float,S]:...
+ def map_storage(self,convert:Callable[[V],_PythonFloat[_FloatResult]|_BackendResult],/)->DipoleMoment[_FloatResult|_BackendResult,S]:...
  @classmethod
  @_v
  def reinterpret[W,T:AnySystem](cls,quantity:Quantity[Any,W,T])->DipoleMoment[W,T]:...

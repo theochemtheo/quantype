@@ -151,6 +151,37 @@ If ty rejects `q.map_storage(f)` for that reason, use
 If Pyrefly 1.2 reports an unknown lambda parameter, pass a named function with
 annotated input and return types instead.
 
+A converter can return either a scalar or an array. Mypy, Pyright and Pyrefly
+accept a named `normalize(a: Array) -> float | Array` and infer
+`Length[float | Array]`. In ty, the `float` branch of that annotation also
+allows `int`. To keep the precise union on all four checkers, let the `float`
+constructor supply the scalar type:
+
+```python
+from collections.abc import Callable
+
+import numpy as np
+import numpy.typing as npt
+
+from quantype import u
+
+type Array = npt.NDArray[np.float64]
+
+
+def normalizer[T](scalar: Callable[[np.float64], T]) -> Callable[[Array], T | Array]:
+    def normalize(a: Array) -> T | Array:
+        return scalar(a.flat[0]) if a.size == 1 else a
+
+    return normalize
+
+
+normalize = normalizer(float)
+single = u.nm(np.array([3.25])).map_storage(normalize)
+assert type(single.magnitude()) is float
+vector = np.array([3.25, 4.5])
+assert u.nm(vector).map_storage(normalize).magnitude() is vector
+```
+
 For a GPU already available to your application, use
 `q.apply(lambda raw: raw.to("cuda"))`; no GPU is needed above. To detach use
 `q.apply(lambda raw: raw.detach())`. For host extraction from Torch, explicitly

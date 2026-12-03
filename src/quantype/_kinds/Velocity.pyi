@@ -110,7 +110,7 @@ from quantype._products.VelocityTemperatureDifference import(VelocityTemperature
 from quantype._products.VelocityTemperatureRate import VelocityTemperatureRate
 from quantype._products.VolumePerVelocity import VolumePerVelocity
 from quantype._products.VolumeVelocity import VolumeVelocity
-from quantype.core import Quantity,Unit,_IntArray,_Numerical,_PythonFloat,_Scalar
+from quantype.core import(Quantity,Unit,_BackendResult,_FloatResult,_IntArray,_Numerical,_PythonFloat,_Scalar,)
 from quantype.kinds import Div,Mul,Pow,VelocityKind
 from quantype.systems import AnySystem,NoSystem,UnitSystem
 V=TypeVar("V")
@@ -144,9 +144,9 @@ class Velocity(Quantity[VelocityKind,V,S]):
  def apply(self,function:Callable[[V],V],/)->Velocity[V,S]:...
  @_o
  @_v
- def map_storage[W:np.floating[Any]|_Numerical](self,convert:Callable[[V],W],/)->Velocity[W,S]:...
+ def map_storage(self,convert:Callable[[V],_BackendResult],/)->Velocity[_BackendResult,S]:...
  @_o
- def map_storage(self,convert:Callable[[V],_PythonFloat],/)->Velocity[float,S]:...
+ def map_storage(self,convert:Callable[[V],_PythonFloat[_FloatResult]|_BackendResult],/)->Velocity[_FloatResult|_BackendResult,S]:...
  @classmethod
  @_v
  def reinterpret[W,T:AnySystem](cls,quantity:Quantity[Any,W,T])->Velocity[W,T]:...

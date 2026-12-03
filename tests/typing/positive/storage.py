@@ -48,12 +48,23 @@ def copy_array(raw: Array) -> Array:
     return raw.copy()
 
 
+def normalizer[T](scalar: Callable[[np.float64], T]) -> Callable[[Array], T | Array]:
+    def normalize(raw: Array) -> T | Array:
+        return scalar(raw.flat[0]) if raw.size == 1 else raw
+
+    return normalize
+
+
+normalize = normalizer(float)
+
+
 def convert[S: AnySystem](
     quantity: Length[Array, S], to_jax: Callable[[Array], jax.Array]
 ) -> None:
     assert_type(quantity.map_storage(torch.as_tensor), Length[torch.Tensor, S])
     assert_type(quantity.map_storage(to_jax), Length[jax.Array, S])
     assert_type(quantity.map_storage(copy_array), Length[Array, S])
+    assert_type(quantity.map_storage(normalize), Length[float | Array, S])
     assert_type(quantity.apply(np.sort), Length[Array, S])
 
 
@@ -67,6 +78,9 @@ def convert_base(quantity: Quantity[EnergyKind, Array, SI]) -> None:
     assert_type(
         quantity.map_storage(torch.as_tensor), Quantity[EnergyKind, torch.Tensor, SI]
     )
+    assert_type(
+        quantity.map_storage(normalize), Quantity[EnergyKind, float | Array, SI]
+    )
 
 
 raw = np.array([3.25], dtype=np.float32)
@@ -78,3 +92,5 @@ assert_type(
     (bound * Energy[float, SI](2.0, u.J)).map_storage(torch.as_tensor),
     LengthEnergy[torch.Tensor, SI],
 )
+
+assert_type(u.m(np.array([3.25])).map_storage(normalize), Length[float | Array])

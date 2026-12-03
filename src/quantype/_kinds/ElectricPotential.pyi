@@ -114,7 +114,7 @@ from quantype._products.VelocityElectricPotential import VelocityElectricPotenti
 from quantype._products.VelocityPerElectricPotential import VelocityPerElectricPotential
 from quantype._products.VolumeElectricPotential import VolumeElectricPotential
 from quantype._products.VolumePerElectricPotential import VolumePerElectricPotential
-from quantype.core import Quantity,Unit,_IntArray,_Numerical,_PythonFloat,_Scalar
+from quantype.core import(Quantity,Unit,_BackendResult,_FloatResult,_IntArray,_Numerical,_PythonFloat,_Scalar,)
 from quantype.kinds import Div,ElectricPotentialKind,Mul,Pow
 from quantype.systems import AnySystem,NoSystem,UnitSystem
 V=TypeVar("V")
@@ -148,9 +148,9 @@ class ElectricPotential(Quantity[ElectricPotentialKind,V,S]):
  def apply(self,function:Callable[[V],V],/)->ElectricPotential[V,S]:...
  @_o
  @_v
- def map_storage[W:np.floating[Any]|_Numerical](self,convert:Callable[[V],W],/)->ElectricPotential[W,S]:...
+ def map_storage(self,convert:Callable[[V],_BackendResult],/)->ElectricPotential[_BackendResult,S]:...
  @_o
- def map_storage(self,convert:Callable[[V],_PythonFloat],/)->ElectricPotential[float,S]:...
+ def map_storage(self,convert:Callable[[V],_PythonFloat[_FloatResult]|_BackendResult],/)->ElectricPotential[_FloatResult|_BackendResult,S]:...
  @classmethod
  @_v
  def reinterpret[W,T:AnySystem](cls,quantity:Quantity[Any,W,T])->ElectricPotential[W,T]:...

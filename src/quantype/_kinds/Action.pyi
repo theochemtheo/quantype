@@ -114,7 +114,7 @@ from quantype._products.VelocityAction import VelocityAction
 from quantype._products.VelocityPerAction import VelocityPerAction
 from quantype._products.VolumeAction import VolumeAction
 from quantype._products.VolumePerAction import VolumePerAction
-from quantype.core import Quantity,Unit,_IntArray,_Numerical,_PythonFloat,_Scalar
+from quantype.core import(Quantity,Unit,_BackendResult,_FloatResult,_IntArray,_Numerical,_PythonFloat,_Scalar,)
 from quantype.kinds import ActionKind,Div,Mul,Pow
 from quantype.systems import AnySystem,NoSystem,UnitSystem
 V=TypeVar("V")
@@ -148,9 +148,9 @@ class Action(Quantity[ActionKind,V,S]):
  def apply(self,function:Callable[[V],V],/)->Action[V,S]:...
  @_o
  @_v
- def map_storage[W:np.floating[Any]|_Numerical](self,convert:Callable[[V],W],/)->Action[W,S]:...
+ def map_storage(self,convert:Callable[[V],_BackendResult],/)->Action[_BackendResult,S]:...
  @_o
- def map_storage(self,convert:Callable[[V],_PythonFloat],/)->Action[float,S]:...
+ def map_storage(self,convert:Callable[[V],_PythonFloat[_FloatResult]|_BackendResult],/)->Action[_FloatResult|_BackendResult,S]:...
  @classmethod
  @_v
  def reinterpret[W,T:AnySystem](cls,quantity:Quantity[Any,W,T])->Action[W,T]:...

@@ -114,7 +114,7 @@ from quantype._products.VelocityFrequency import VelocityFrequency
 from quantype._products.VelocityPerFrequency import VelocityPerFrequency
 from quantype._products.VolumeFrequency import VolumeFrequency
 from quantype._products.VolumePerFrequency import VolumePerFrequency
-from quantype.core import Quantity,Unit,_IntArray,_Numerical,_PythonFloat,_Scalar
+from quantype.core import(Quantity,Unit,_BackendResult,_FloatResult,_IntArray,_Numerical,_PythonFloat,_Scalar,)
 from quantype.kinds import Div,FrequencyKind,Mul,Pow
 from quantype.systems import AnySystem,NoSystem,UnitSystem
 V=TypeVar("V")
@@ -148,9 +148,9 @@ class Frequency(Quantity[FrequencyKind,V,S]):
  def apply(self,function:Callable[[V],V],/)->Frequency[V,S]:...
  @_o
  @_v
- def map_storage[W:np.floating[Any]|_Numerical](self,convert:Callable[[V],W],/)->Frequency[W,S]:...
+ def map_storage(self,convert:Callable[[V],_BackendResult],/)->Frequency[_BackendResult,S]:...
  @_o
- def map_storage(self,convert:Callable[[V],_PythonFloat],/)->Frequency[float,S]:...
+ def map_storage(self,convert:Callable[[V],_PythonFloat[_FloatResult]|_BackendResult],/)->Frequency[_FloatResult|_BackendResult,S]:...
  @classmethod
  @_v
  def reinterpret[W,T:AnySystem](cls,quantity:Quantity[Any,W,T])->Frequency[W,T]:...

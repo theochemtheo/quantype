@@ -112,7 +112,7 @@ from quantype._products.TimePerMass import TimePerMass
 from quantype._products.VelocityPerMass import VelocityPerMass
 from quantype._products.VolumeMass import VolumeMass
 from quantype._products.VolumePerMass import VolumePerMass
-from quantype.core import Quantity,Unit,_IntArray,_Numerical,_PythonFloat,_Scalar
+from quantype.core import(Quantity,Unit,_BackendResult,_FloatResult,_IntArray,_Numerical,_PythonFloat,_Scalar,)
 from quantype.kinds import Div,MassKind,Mul,Pow
 from quantype.systems import AnySystem,NoSystem,UnitSystem
 V=TypeVar("V")
@@ -146,9 +146,9 @@ class Mass(Quantity[MassKind,V,S]):
  def apply(self,function:Callable[[V],V],/)->Mass[V,S]:...
  @_o
  @_v
- def map_storage[W:np.floating[Any]|_Numerical](self,convert:Callable[[V],W],/)->Mass[W,S]:...
+ def map_storage(self,convert:Callable[[V],_BackendResult],/)->Mass[_BackendResult,S]:...
  @_o
- def map_storage(self,convert:Callable[[V],_PythonFloat],/)->Mass[float,S]:...
+ def map_storage(self,convert:Callable[[V],_PythonFloat[_FloatResult]|_BackendResult],/)->Mass[_FloatResult|_BackendResult,S]:...
  @classmethod
  @_v
  def reinterpret[W,T:AnySystem](cls,quantity:Quantity[Any,W,T])->Mass[W,T]:...

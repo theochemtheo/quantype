@@ -148,12 +148,17 @@ def _integer(_: object) -> int:
     return 1
 
 
+def _integer_or_array(raw: npt.NDArray[np.float32]) -> int | npt.NDArray[np.float32]:
+    return int(raw.flat[0]) if raw.size == 1 else raw
+
+
 apply_keeps_the_storage = Length[float](1.0, u.nm).apply(_pair)  # error
 length_array = Length.from_magnitude(np.array([3.25], dtype=np.float32), u.nm)
 length_array.apply(torch.as_tensor)  # error
 length_array.map_storage(lambda _: "not storage")  # error
 length_array.map_storage(lambda _: 1)  # error
 length_array.map_storage(_integer)  # error
+length_array.map_storage(_integer_or_array)  # error
 unbound_storage_value = length_array.map_storage(torch.as_tensor).value  # error
 any_system_is_no_system = x_si.to_system(AnySystem)  # error
 mixed_kinds_in_numpy = qnp.maximum(2.0 * u.nm, 2.0 * u.eV)  # error

@@ -60,6 +60,10 @@ def test_generated_runtime(generated_project: Path, case: str) -> None:
     )
 
 
+def test_generated_converter_union(generated_project: Path) -> None:
+    _run(generated_project, sys.executable, "float_union.py")
+
+
 def test_builtin_product_does_not_wait_for_an_application_table(
     generated_project: Path,
 ) -> None:

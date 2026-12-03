@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING
 
 from quantype.codegen._render import (
     CONSTANT_PROTOCOLS,
+    CORE_TYPES,
     HEADER,
     OVERLAPS,
     PROTOCOL_MEMBERS,
@@ -37,15 +38,7 @@ if TYPE_CHECKING:
 # ruff: noqa: E501
 
 _TYPING = ("Any", "Literal", "overload", "override")
-_CORE = (
-    "Constant",
-    "Unit",
-    "_IntArray",
-    "_Numerical",
-    "_Operand",
-    "_PythonFloat",
-    "_Scalar",
-)
+_CORE = ("Constant", "Unit", "_Operand", *CORE_TYPES)
 
 
 def _entry_signatures(method: str, pair: str, right: str, result: str) -> list[str]:

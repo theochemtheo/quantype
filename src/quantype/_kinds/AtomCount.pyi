@@ -114,7 +114,7 @@ from quantype._products.VelocityAtomCount import VelocityAtomCount
 from quantype._products.VelocityPerAtomCount import VelocityPerAtomCount
 from quantype._products.VolumeAtomCount import VolumeAtomCount
 from quantype._products.VolumePerAtomCount import VolumePerAtomCount
-from quantype.core import Quantity,Unit,_IntArray,_Numerical,_PythonFloat,_Scalar
+from quantype.core import(Quantity,Unit,_BackendResult,_FloatResult,_IntArray,_Numerical,_PythonFloat,_Scalar,)
 from quantype.kinds import AtomCountKind,Div,Mul,Pow
 from quantype.systems import AnySystem,NoSystem,UnitSystem
 V=TypeVar("V")
@@ -148,9 +148,9 @@ class AtomCount(Quantity[AtomCountKind,V,S]):
  def apply(self,function:Callable[[V],V],/)->AtomCount[V,S]:...
  @_o
  @_v
- def map_storage[W:np.floating[Any]|_Numerical](self,convert:Callable[[V],W],/)->AtomCount[W,S]:...
+ def map_storage(self,convert:Callable[[V],_BackendResult],/)->AtomCount[_BackendResult,S]:...
  @_o
- def map_storage(self,convert:Callable[[V],_PythonFloat],/)->AtomCount[float,S]:...
+ def map_storage(self,convert:Callable[[V],_PythonFloat[_FloatResult]|_BackendResult],/)->AtomCount[_FloatResult|_BackendResult,S]:...
  @classmethod
  @_v
  def reinterpret[W,T:AnySystem](cls,quantity:Quantity[Any,W,T])->AtomCount[W,T]:...
