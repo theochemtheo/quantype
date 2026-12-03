@@ -835,7 +835,19 @@ class Quantity[K, V, S: AnySystem]:
         kind = addition(left._semantic, right._semantic, subtract=subtract)
         lhs: Any = left._value
         aligned: Any = left._aligned(right)
-        raw = lhs - aligned if subtract else lhs + aligned
+        if (
+            aligned is not right._value
+            and (numpy := sys.modules.get("numpy")) is not None
+            and type(aligned) is type(lhs) is type(right._value) is numpy.ndarray
+            and aligned.ndim > 0
+            and aligned.shape == lhs.shape
+            and aligned.dtype == lhs.dtype
+            and aligned.dtype.isnative
+        ):
+            # Rescaling a plain ndarray allocated aligned; neither input owns it.
+            raw = (numpy.subtract if subtract else numpy.add)(lhs, aligned, out=aligned)
+        else:
+            raw = lhs - aligned if subtract else lhs + aligned
         storage = left._storage
         if storage is not None:
             storage = recast(kind, storage)

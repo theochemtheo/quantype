@@ -349,6 +349,38 @@ def test_quantities_have_no_in_place_operators(cls: object) -> None:
         assert not hasattr(cls, name), name
 
 
+def test_mixed_unit_sums_leave_numpy_operands_untouched() -> None:
+    raw = _read_only((6,))
+    for left, right in (
+        (raw, raw),
+        (raw[::2], raw[1::2]),
+        (raw, raw[::-1].copy()),
+        (raw[:, None], raw[:2]),
+        (raw, raw.astype(np.float32)),
+        (raw.astype(">f8"), raw.astype(">f8")),
+        (np.array(2.0), np.array(3.0)),
+        (np.float32(0.7), np.float32(2.0)),
+    ):
+        lhs, rhs = left.copy(), right.copy()
+        a = cast("Any", u.nm(left))
+        b = u.angstrom(right)
+        for result, expected in ((a + b, lhs + rhs / 10), (a - b, lhs - rhs / 10)):
+            actual = result.magnitude()
+            np.testing.assert_array_equal(actual, expected)
+            assert actual.dtype == expected.dtype
+            assert not np.shares_memory(actual, left)
+            assert not np.shares_memory(actual, right)
+        np.testing.assert_array_equal(left, lhs)
+        np.testing.assert_array_equal(right, rhs)
+
+
+def test_alignment_respects_numpy_masked_array_dispatch() -> None:
+    right = np.ma.array([10.0, 20.0], mask=[False, True])
+    total = cast("Any", u.nm(np.ones(2))) + u.angstrom(right)
+    np.testing.assert_array_equal(total.magnitude().mask, [False, True])
+    assert total.magnitude()[0] == 2.0
+
+
 def test_augmented_assignment_rebinds_and_leaves_storage_alone() -> None:
     raw = _read_only((3,))
     before = raw.copy()
