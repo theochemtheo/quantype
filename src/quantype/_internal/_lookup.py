@@ -34,8 +34,13 @@ def resolve_unit(
     a built-in system's derived units in any target, such as ``si:SurfaceTension``
     for an application kind.
     """
-    definitions = _definitions(units, kind)
-    named = [unit for (key, _), unit in definitions.items() if key == name]
+    return _resolve_unit(name, _definitions(units, kind).values(), kind, system)
+
+
+def _resolve_unit(
+    name: str, units: Iterable[Unit[Any]], kind: Kind | None, system: type[AnySystem]
+) -> Unit[Any]:
+    named = [unit for unit in units if unit.name == name]
     # Different kinds may share an identifier: prefer the requested kind.
     for unit in named:
         if unit.semantic is kind:
@@ -49,7 +54,7 @@ def resolve_unit(
     except ValueError:
         if kind is None:
             raise
-        return _by_symbol(name, kind, [*definitions.values(), *_system_units(system)])
+        return _by_symbol(name, kind, [*units, *_system_units(system)])
 
 
 def _system_unit(
@@ -82,14 +87,17 @@ def unit_of_kind(
     A name of another kind loses to a symbol of this one, and is otherwise an
     error that names both kinds.
     """
-    definitions = tuple(units)
+    definitions = _definitions(units, kind).values()
     try:
-        unit = resolve_unit(name, definitions, kind=kind, system=system)
+        unit = _resolve_unit(name, definitions, kind, system)
     except ValueError:
         try:
-            composed = parsed(
-                name, kind, lambda leaf: _leaf(leaf, kind, definitions, system)
+            extra = (
+                (*definitions, *system.units)
+                if issubclass(system, UnitSystem)
+                else definitions
             )
+            composed = parsed(name, kind, lambda leaf: _leaf(leaf, kind, extra))
         except ValueError as error:
             raise error from None
         if composed is None:
@@ -105,33 +113,35 @@ def unit_of_kind(
         ) from None
 
 
-def _leaf(
-    name: str, kind: Kind, units: Iterable[Unit[Any]], system: type[AnySystem]
-) -> Unit[Any]:
-    """A unit of any kind in a composed symbol: a name or alias, else a symbol."""
-    definitions = tuple(units)
+def _leaf(name: str, kind: Kind, extra: Iterable[Unit[Any]]) -> Unit[Any] | None:
+    """Resolve a factor in the result's catalogue, not as the result's kind."""
+    named = {unit for unit in extra if unit.name == name}
+    catalogue = CATALOGUES[kind.catalogue]
+    prefix, _, suffix = name.rpartition(":")
+    if (
+        prefix
+        and (source := catalogue.get(suffix)) is not None
+        and (unit := _system_unit(name, source, NoSystem)) is not None
+    ):
+        named.add(unit)
+    if len(named) > 1:
+        raise ValueError(f"Ambiguous unit identifier {name!r} in a composition")
+    if named:
+        return named.pop()
     try:
-        return resolve_unit(name, definitions, kind=kind, system=system)
+        return get_unit(name, kind=kind)
     except ValueError:
         pass
-    found = list(
-        dict.fromkeys(
-            unit
-            for unit in (
-                *definitions,
-                *_system_units(system),
-                *(
-                    unit
-                    for leaf_kind in CATALOGUES[kind.catalogue].values()
-                    for unit in units_of(leaf_kind)
-                ),
-            )
-            if unit.symbol == name
-        )
+    found = {unit for unit in extra if unit.symbol == name}
+    found.update(
+        unit
+        for leaf_kind in catalogue.values()
+        for unit in units_of(leaf_kind)
+        if unit.symbol == name
     )
-    if len(found) != 1:
-        raise ValueError(f"Unknown or ambiguous unit {name!r}")
-    return found[0]
+    if len(found) > 1:
+        raise ValueError(f"Ambiguous unit symbol {name!r} in a composition")
+    return found.pop() if found else None
 
 
 def _system_units(system: type[AnySystem]) -> list[Unit[Any]]:

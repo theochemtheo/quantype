@@ -36,7 +36,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
 # Leaf symbols holding these are parenthesized in a composed symbol.
-_COMPOUND = frozenset("/·* ")
+_COMPOUND = frozenset("/·*^ ")
 
 type Factors = tuple[tuple[Unit[Any], float], ...]
 
@@ -89,11 +89,9 @@ def _exponent(value: float) -> str:
 
 
 def _term(text: str, exponent: float) -> str:
-    if exponent == 1:
-        return f"({text})" if _COMPOUND & set(text) else text
-    if (_COMPOUND | {"^"}) & set(text):
+    if not _COMPOUND.isdisjoint(text):
         text = f"({text})"
-    return f"{text}^{_exponent(exponent)}"
+    return text if exponent == 1 else f"{text}^{_exponent(exponent)}"
 
 
 def _composed(factors: Factors, text: Callable[[Unit[Any]], str]) -> str:
@@ -401,11 +399,13 @@ def storage_map(
 _TOKENS = re.compile(r"[()·*/^]|[^\s()·*/^]+")
 
 
-def parsed(text: str, kind: Kind, leaf: Callable[[str], Unit[Any]]) -> Unit[Any] | None:
+def parsed(
+    text: str, kind: Kind, leaf: Callable[[str], Unit[Any] | None]
+) -> Unit[Any] | None:
     """The unit a composed symbol such as ``eV/nm`` or ``Da·nm^2/ps^2`` names.
 
-    ``leaf`` resolves a catalogue name or symbol, raising ``ValueError`` for
-    neither. Parenthesized text is tried as one unit first, so ``(kcal/mol)·nm``
+    ``leaf`` resolves a catalogue name or symbol, returning None for neither.
+    Parenthesized text is tried as one unit first, so ``(kcal/mol)·nm``
     works. Operators apply left to right, as in ``a/b·c = (a/b)·c``. None if
     ``text`` isn't composed; ``ValueError`` if it can't be read, names a unit
     with an offset, or isn't of ``kind``'s dimensions.
@@ -428,7 +428,10 @@ def parsed(text: str, kind: Kind, leaf: Callable[[str], Unit[Any]]) -> Unit[Any]
 
 class _Parser:
     def __init__(
-        self, text: str, tokens: list[re.Match[str]], leaf: Callable[[str], Unit[Any]]
+        self,
+        text: str,
+        tokens: list[re.Match[str]],
+        leaf: Callable[[str], Unit[Any] | None],
     ) -> None:
         self.text = text
         self.tokens = tokens
@@ -468,22 +471,20 @@ class _Parser:
 
     def _atom(self) -> Factors:
         text = self._take()
-        if text != "(":
-            return self._leaf(text)
-        start, depth = self.position, 1
-        while depth:
-            depth += {"(": 1, ")": -1}.get(self._take(), 0)
-        inner = self.tokens[start : self.position - 1]
-        # A leaf symbol such as ``eV ps/Å`` keeps its spaces.
-        whole = self.text[inner[0].start() : inner[-1].end()]
-        try:
+        if text == "(":
+            start, depth = self.position, 1
+            while depth:
+                depth += {"(": 1, ")": -1}.get(self._take(), 0)
+            inner = self.tokens[start : self.position - 1]
+            # A leaf symbol such as ``eV ps/Å`` keeps its spaces.
+            whole = self.text[inner[0].start() : inner[-1].end()]
             unit = self.leaf(whole)
-        except ValueError:
-            return _Parser(self.text, inner, self.leaf).factors()
-        return self._leaf(whole, unit)
-
-    def _leaf(self, text: str, unit: Unit[Any] | None = None) -> Factors:
-        unit = self.leaf(text) if unit is None else unit
+            if unit is None:
+                return _Parser(self.text, inner, self.leaf).factors()
+        else:
+            unit = self.leaf(text)
+            if unit is None:
+                raise ValueError(f"Unknown unit {text!r}")
         if unit.offset:
             raise ValueError(f"{unit.symbol} has an offset; a product can't hold it")
         return factors_of(unit)
