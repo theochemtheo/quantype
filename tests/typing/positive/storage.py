@@ -27,6 +27,11 @@ assert_type(numpy_form(forces), Force[Array, SI])
 product = Length.from_value(2.0, SI) * Energy.from_value(3.0, SI)
 assert_type(numpy_form(product), LengthEnergy[Array, SI])
 
+narrow = Length[npt.NDArray[np.float16]]([1.0], u.m)
+assert_type(
+    narrow + u.angstrom(np.zeros(1, np.float16)), Length[npt.NDArray[np.float16]]
+)
+
 
 def from_base(quantity: Quantity[EnergyKind, float, ASE]) -> None:
     assert_type(numpy_form(quantity), Quantity[EnergyKind, Array, ASE])

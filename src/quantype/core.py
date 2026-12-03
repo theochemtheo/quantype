@@ -48,6 +48,7 @@ from quantype._internal._storage import (
     is_floating,
     keep_storage,
     real_operand,
+    rescale,
 )
 from quantype._internal._storage_units import (
     ComposedUnit,
@@ -93,19 +94,6 @@ def _numpy_bool() -> type:
 def _rescaled(raw: Any, scale: float) -> Any:
     """Apply a coherence factor; the usual factor of 1 leaves storage untouched."""
     return raw if scale == 1.0 else raw * scale
-
-
-def _between(raw: Any, source: float, target: float) -> Any:
-    """Numbers in a unit of scale ``source`` in one of scale ``target``.
-
-    As in ``rescale``, the factor is a ratio of at least 1, so exact ratios
-    such as 10 stay exact both ways.
-    """
-    if source == target:
-        return raw
-    if source > target:
-        return raw * (source / target)
-    return raw / (target / source)
 
 
 # Array and tensor methods that keep the backend, which apply runs, and ones
@@ -265,7 +253,7 @@ def _composite(
     """
     stored, shown = _result_units(kind, storage, display)
     if stored is not storage:
-        raw = keep_storage(raw, _between(raw, storage.scale, stored.scale))
+        raw = rescale(raw, storage.scale, stored.scale)
     return _wrap(kind, raw, NoSystem, display=shown, storage=stored)
 
 
@@ -286,7 +274,7 @@ def _product(
         cast("Unit[Any]", right._display or right.unit),
     )
     if source != target:
-        raw = keep_storage(raw, _between(raw, source, target))
+        raw = rescale(raw, source, target)
     return _wrap(kind, raw, NoSystem, display=display, storage=stored)
 
 
@@ -622,7 +610,7 @@ class Quantity[K, V, S: AnySystem]:
         if selected is None:
             return self._value
         self._check_unit(selected)
-        from quantype._internal._storage import rescale, unit_conversion
+        from quantype._internal._storage import unit_conversion
 
         storage = self._storage
         if storage is None:
@@ -706,7 +694,7 @@ class Quantity[K, V, S: AnySystem]:
                 source = cast("type[UnitSystem]", self._system)
                 storage = system_unit(source, self._semantic)
         elif target is not self._system:
-            from quantype._internal._storage import rescale, warn_if_out_of_range
+            from quantype._internal._storage import warn_if_out_of_range
 
             # Temperatures share kelvin-scaled bases, so there is never an offset.
             source_scale = (
@@ -801,13 +789,13 @@ class Quantity[K, V, S: AnySystem]:
         """``other``'s numbers in this quantity's storage unit, or system's units."""
         if self._storage is None or other._storage is None:
             return other._value
-        return _between(other._value, other._storage.scale, self._storage.scale)
+        return rescale(other._value, other._storage.scale, self._storage.scale)
 
     def _reference(self) -> Any:
         """The numbers in the reference units."""
         if self._storage is None:
             return self._value
-        return _between(self._value, self._storage.scale, 1.0)
+        return rescale(self._value, self._storage.scale, 1.0)
 
     def _is_dimensionless(self) -> bool:
         semantic = self._semantic
@@ -1000,8 +988,8 @@ class Quantity[K, V, S: AnySystem]:
         if mine is None or theirs is None or mine.scale == theirs.scale:
             return self._value, other._value
         if mine.scale > theirs.scale:
-            return self._value, _between(other._value, theirs.scale, mine.scale)
-        return _between(self._value, mine.scale, theirs.scale), other._value
+            return self._value, rescale(other._value, theirs.scale, mine.scale)
+        return rescale(self._value, mine.scale, theirs.scale), other._value
 
     def _ordered(
         self, other: Quantity[Any, Any, Any], compare: Callable[[Any, Any], Any]
@@ -1016,8 +1004,8 @@ class Quantity[K, V, S: AnySystem]:
         mine, theirs = self._storage, other._storage
         if mine is None or theirs is None or mine.scale == theirs.scale:
             return compare(self._value, other._value)
-        into_theirs = _between(self._value, mine.scale, theirs.scale)
-        into_mine = _between(other._value, theirs.scale, mine.scale)
+        into_theirs = rescale(self._value, mine.scale, theirs.scale)
+        into_mine = rescale(other._value, theirs.scale, mine.scale)
         equal = _either(into_theirs == other._value, self._value == into_mine)
         if compare is operator.eq:
             return equal

@@ -38,6 +38,29 @@ def _dynamic(cls: object) -> Any:  # noqa: ANN401 -- deliberately invalid calls
     return cls
 
 
+@pytest.mark.parametrize("as_array", [False, True])
+@pytest.mark.parametrize("in_meters", [False, True])
+def test_float16_alignment(*, in_meters: bool, as_array: bool) -> None:
+    left_unit, right_unit, value = (
+        (u.m, u.angstrom, 30000.0) if in_meters else (u.angstrom, u.m, 3e-6)
+    )
+    zero = np.float16(0)
+    rounded = np.float16(value)
+    left = left_unit(np.array([zero]) if as_array else zero)
+    right = right_unit(np.array([rounded]) if as_array else rounded)
+    expected = right.magnitude(left_unit)
+    for actual, control in (
+        ((left + right).magnitude(), expected),
+        ((left - right).magnitude(), -expected),
+        (qnp.maximum(left, right).magnitude(), expected),
+    ):
+        np.testing.assert_array_equal(actual, control)
+        assert actual.dtype == np.float16
+        assert type(actual) is type(control)
+    assert np.all(left < right)
+    assert np.all(left_unit(expected) == right)
+
+
 def test_a_kind_class_names_its_kind() -> None:
     for name in builtin_catalogue().quantities:
         cls: Any = getattr(quantype, name)

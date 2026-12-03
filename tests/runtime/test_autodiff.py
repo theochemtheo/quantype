@@ -69,6 +69,25 @@ _jnp = cast("_JaxNumpy", jnp)
 _trees = cast("_JaxTrees", jax.tree_util)
 
 
+@pytest.mark.parametrize("in_meters", [False, True])
+def test_jit_aligns_float16_in_working_precision(*, in_meters: bool) -> None:
+    lhs, rhs, number = (
+        (u.m, u.angstrom, 30000.0) if in_meters else (u.angstrom, u.m, 3e-6)
+    )
+    raw = _jnp.array(np.float16(number))
+    zero = _jnp.array(np.float16(0))
+
+    def difference(x: jax.Array, y: jax.Array) -> jax.Array:
+        return (lhs(x) - rhs(y)).magnitude()
+
+    result = _jax.jit(difference)(zero, raw)
+    np.testing.assert_array_equal(result, -rhs(raw).magnitude(lhs))
+    assert result.dtype == jnp.float16
+    assert result.device == raw.device
+    gradient = cast("Any", jax).grad(difference)(zero, raw)
+    np.testing.assert_array_equal(gradient, 1.0)
+
+
 def _is_quantity_class(candidate: object) -> TypeGuard[type[Quantity[Any, Any]]]:
     return isinstance(candidate, type) and issubclass(candidate, Quantity)
 

@@ -30,6 +30,22 @@ from quantype.systems import SI, Atomistic
 from quantype.testing import assert_allclose
 
 
+@pytest.mark.parametrize("in_meters", [False, True])
+def test_torch_aligns_float16_in_working_precision(*, in_meters: bool) -> None:
+    lhs, rhs, number = (
+        (u.m, u.angstrom, 30000.0) if in_meters else (u.angstrom, u.m, 3e-6)
+    )
+    raw = torch.tensor(number, dtype=torch.float16, requires_grad=True)
+    zero = torch.zeros_like(raw, requires_grad=True)
+    result = (lhs(zero) + rhs(raw)).magnitude()
+    expected = rhs(raw).magnitude(lhs)
+    torch.testing.assert_close(result, expected, rtol=0, atol=0)
+    grad_left, grad_right = torch.autograd.grad(result, (zero, raw))
+    (expected_grad,) = torch.autograd.grad(expected, raw)
+    torch.testing.assert_close(grad_left, torch.ones_like(zero))
+    torch.testing.assert_close(grad_right, expected_grad)
+
+
 def _torch_harmonic(x: Length[torch.Tensor]) -> Energy[torch.Tensor]:
     k = 2.0 * u.eV_per_angstrom_squared
     return 0.5 * k * (x**2).sum()
