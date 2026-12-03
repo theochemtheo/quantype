@@ -55,17 +55,17 @@ race(lambda: (get_unit("nanometer"), get_unit("kcal_per_mol")))
 from quantype import u
 from quantype._internal import _registry
 
-unit_specs = _registry.unit_specs
+definitions = _registry.definitions
 seen = []
 
 
-def reenter():
-    _registry.unit_specs = unit_specs
+def reenter(values):
+    _registry.definitions = definitions
     seen.append(u.nm)
-    return unit_specs()
+    return definitions(values)
 
 
-_registry.unit_specs = reenter
+_registry.definitions = reenter
 assert u.nm is seen[0]
 """,
     "synthetic system unit": """\
