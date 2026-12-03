@@ -47,6 +47,10 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   Pa times `Length` in m does in `si:SurfaceTension`, so
   `SurfaceTension.parse(q.to_dict())` used to raise `Unknown unit` for it.
   ([#42](https://github.com/theochemtheo/quantype/pull/42))
+- Mixed-unit arithmetic on narrow floating-point storage converts at working
+  precision, just like `.magnitude(unit)`. Adding `3e-6 m` to `0 Å` in float16
+  now gives a finite result instead of infinity.
+  ([#46](https://github.com/theochemtheo/quantype/pull/46))
 
 ## [0.6.0] - 2026-12-01
 

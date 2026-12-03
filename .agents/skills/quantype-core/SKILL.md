@@ -39,8 +39,8 @@ below are relative to the repository root.
   results store plain numbers), and `==` and ordering compare stored numbers
   when both share a scale, else count two quantities equal when either converts
   exactly onto the other (`Quantity._ordered`), so round trips through a system
-  stay equal. Conversions take a ratio of at least 1 (`_storage.rescale`,
-  `core._between`) so exact ratios stay exact. `S.unit_for(kind)` must be a
+  stay equal. `_storage.rescale` takes a ratio of at least 1 so exact ratios
+  stay exact. `S.unit_for(kind)` must be a
   named catalogue unit for built-in systems and kinds, else a system-qualified
   synthetic unit.
 - `Kind` identity is nominal
