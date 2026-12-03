@@ -397,22 +397,25 @@ def storage_map(
 
 
 _TOKENS = re.compile(r"[()·*/^]|[^\s()·*/^]+")
+_OPERATORS = frozenset("()·*/^")
+
+
+def has_operators(text: str) -> bool:
+    return not _OPERATORS.isdisjoint(text)
 
 
 def parsed(
     text: str, kind: Semantic, leaf: Callable[[str], Unit[Any] | None]
-) -> Unit[Any] | None:
+) -> Unit[Any]:
     """The unit a composed symbol such as ``eV/nm`` or ``Da·nm^2/ps^2`` names.
 
     ``leaf`` resolves a catalogue name or symbol, returning None for neither.
     Parenthesized text is tried as one unit first, so ``(kcal/mol)·nm``
-    works. Operators apply left to right, as in ``a/b·c = (a/b)·c``. None if
-    ``text`` isn't composed; ``ValueError`` if it can't be read, names a unit
-    with an offset, or isn't of ``kind``'s dimensions.
+    works. Operators apply left to right, as in ``a/b·c = (a/b)·c``.
+    Raise ``ValueError`` if the expression can't be read, names a unit with
+    an offset, or isn't of ``kind``'s dimensions.
     """
     tokens = list(_TOKENS.finditer(text))
-    if not {token.group() for token in tokens} & set("()·*/^"):
-        return None
     try:
         factors = _Parser(text, tokens, leaf).factors()
     except IndexError:

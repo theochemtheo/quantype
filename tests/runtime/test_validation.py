@@ -159,6 +159,67 @@ def test_recast_leaf_never_selects_the_result_kind(tmp_path: Path) -> None:
         assert EnergyDensity.parse(density(1.0).to_dict(), units=units).unit is density
 
 
+def test_parenthesized_wire_name_precedes_a_display_symbol(tmp_path: Path) -> None:
+    pressure = Pressure.define_unit("lab:p", reference=u.pascal, scale=3)
+    reference = u.energy_density.energy_density
+    recast = EnergyDensity.reinterpret(pressure(1.0))
+    shadow = EnergyDensity.define_unit(
+        "lab:other", reference=reference, symbol="(lab:p)"
+    )
+    wire = recast.to_dict()
+    assert wire["unit"] == "(lab:p)"
+    path = tmp_path / "recast.npz"
+    save_npz(path, q=recast)
+
+    expected = recast.magnitude(reference)
+    for units in ((pressure, shadow), (shadow, pressure)):
+        restored = load_npz(path, "q", EnergyDensity[float], units=units)
+        assert restored.magnitude(reference) == expected
+        assert EnergyDensity.parse(wire, units=units).magnitude(reference) == expected
+        assert EnergyDensity.parse(shadow(1.0).to_dict(), units=units).unit is shadow
+    with pytest.raises(ValueError, match="Unknown unit 'lab:p'"):
+        EnergyDensity.parse(wire, units=(shadow,))
+
+
+def test_equivalent_catalogue_symbols_can_name_composed_factors() -> None:
+    energy = u.eV_per_angstrom_cubed(1.0) * u.cubic_meter(1.0)
+    for units in ((), (u.energy_density.energy_density,)):
+        restored = Energy.parse(str(energy), units=units)
+        assert restored.magnitude(u.eV) == energy.magnitude(u.eV)
+
+    different = Pressure.define_unit("lab:p", reference=u.pascal, symbol="eV/Å^3")
+    with pytest.raises(ValueError, match="Ambiguous unit symbol"):
+        Energy.parse(str(energy), units=(different,))
+    assert Energy.parse(energy.to_dict(), units=(different,)) == energy
+
+
+def test_parenthesized_literal_name_cannot_replace_a_recast(tmp_path: Path) -> None:
+    pressure = Pressure.define_unit("lab:p", reference=u.pascal, scale=3)
+    recast = EnergyDensity.reinterpret(pressure(1.0))
+    literal = EnergyDensity.define_unit(
+        "(lab:p)", reference=u.energy_density.energy_density
+    )
+    wire = recast.to_dict()
+    path = tmp_path / "recast.npz"
+    save_npz(path, q=recast)
+    assert EnergyDensity.parse(wire, units=(literal,)).unit is literal
+    assert recast.unit is not None
+    assert EnergyDensity.parse(wire, units=(recast.unit, pressure)) == recast
+    with pytest.raises(ValueError, match=r"Ambiguous.*lab:p"):
+        EnergyDensity.parse(wire, units=(literal, pressure))
+    with pytest.raises(ValueError, match=r"Ambiguous.*lab:p"):
+        load_npz(path, "q", EnergyDensity[float], units=(literal, pressure))
+
+
+def test_ambiguous_whole_symbols_are_not_reparsed_as_products() -> None:
+    first = Force.define_unit("lab:first", reference=u.newton, symbol="eV/nm")
+    second = Force.define_unit(
+        "lab:second", reference=u.newton, scale=2, symbol="eV/nm"
+    )
+    with pytest.raises(ValueError, match="lab:first, lab:second"):
+        Force.parse("1 eV/nm", units=(first, second))
+
+
 def test_composed_caret_identifier_is_one_leaf(tmp_path: Path) -> None:
     scale = 1 + 8 * math.ulp(1.0)
     near = Length.define_unit("review:near^1", reference=u.angstrom, scale=scale)
